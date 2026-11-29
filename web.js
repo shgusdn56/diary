@@ -135,6 +135,10 @@ if (menu && anchor) {
     <button class="mrowbtn" id="wNameBtn" type="button"><span>내 이름</span><span class="mval" id="wNameVal"></span><span class="chev">›</span></button>
     <button class="mrowbtn" id="wImpBtn" type="button"${isOwner() ? '' : ' hidden'}><span>옮기기 파일 가져오기</span><span class="chev">›</span></button>
     <button class="mrowbtn" id="wOutBtn" type="button"><span>로그아웃</span><span class="mval">${esc(U.email)}</span><span class="chev">›</span></button></div>`);
+  // 이 아래 메뉴들도 일지의 '메뉴 순서·이름 편집'을 따르게 메뉴 목록 안으로 옮겨요(나중에 붙는 항목도 그때마다)
+  { const acct = $('wAcct'); let tm = 0;
+    const adopt = () => { const bs = [...acct.querySelectorAll(':scope > .mrowbtn')]; if (bs.length && window.__menuAdopt && !window.__menuAdopt(bs)) { tm = setTimeout(adopt, 1500); return; } acct.hidden = !acct.querySelector('.mrowbtn'); };
+    new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(adopt, 0); }).observe(acct, { childList: true }); setTimeout(adopt, 0); }
   const showName = () => { const p = W.profCache[U.uid]; $('wNameVal').textContent = (p && p.name) || U.displayName || ''; };
   showName();
   // 내 이름은 일지에 정해 둔 이름(프로필)을 먼저 써요 — 아직 안 불러왔으면 Google 계정 이름이 잠깐 보이던 문제
