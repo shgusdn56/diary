@@ -835,53 +835,53 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   };
   new MutationObserver(add).observe(note, { childList: true, characterData: true, subtree: true }); add();
 })();
-// 메뉴 '접속 기록'(일지 주인): 사람별 마지막 접속 + 최근 기록 / 제작자는 '다른 일지 주인'의 마지막 사용일·버전도
+// 메뉴 '접속 기록'(제작자 전용): 일지별로 묶어서, 사람마다 마지막 접속 → 이름을 누르면 기기·브라우저, '최근 접속 기록'을 누르면 내역
 {
   const st5 = document.createElement('style');
-  st5.textContent = `#wVlList { max-height: 46vh; overflow: auto; } #wVlUse { max-height: 60vh; overflow: auto; }
-.wug { border: 1px solid var(--line, #e3e7ee); border-radius: 10px; padding: 6px 10px; margin: 8px 0; } .wug > .wugh { font-size: 12.5px; font-weight: 700; color: var(--mute, #6b7385); margin: 2px 0 4px; }
-.wvd { font-size: 12px; color: var(--mute, #6b7385); padding: 1px 0 1px 10px; } .wvd b { color: var(--txt, #1f2329); font-weight: 600; }
-.wrole { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-left: 6px; background: var(--blue-l, #e8f0fe); color: var(--blue, #1f5bc4); } .wrole.mem { background: #f1f3f4; color: #5f6368; }
-.wvl { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line, #e3e7ee); font-size: 13px; } .wvl:last-child { border-bottom: 0; }
-.wvl { flex-wrap: wrap; } .wvl b { font-weight: 600; flex: none; white-space: nowrap; } .wvl span { flex: 1 1 auto; min-width: 0; text-align: right; color: var(--mute, #6b7385); font-size: 12px; }
-#wVlFold { margin-top: 10px; } #wVlFold > summary { list-style: none; cursor: pointer; margin: 0; display: flex; align-items: center; gap: 6px; } #wVlFold > summary::-webkit-details-marker { display: none; } #wVlFold > summary::after { content: '펼치기 ▾'; margin-left: auto; font-weight: 600; color: var(--mute, #6b7385); } #wVlFold[open] > summary::after { content: '접기 ▴'; }
-.wvlh { font-size: 12.5px; font-weight: 700; color: var(--blue-d, #174ea6); margin: 10px 0 2px; }`;
+  st5.textContent = `#wVlBody { max-height: 64vh; overflow: auto; margin-top: 6px; }
+.wug { border: 1px solid var(--line, #e3e7ee); border-radius: 12px; margin: 10px 0; overflow: hidden; }
+.wugh { display: flex; align-items: baseline; gap: 6px; padding: 10px 12px 6px; font-size: 13.5px; font-weight: 700; color: var(--blue-d, #174ea6); } .wugh small { font-weight: 600; color: var(--mute, #6b7385); font-size: 12px; }
+.wup { border-top: 1px solid var(--line, #e3e7ee); } .wup > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 14px; } .wup > summary::-webkit-details-marker { display: none; }
+.wup > summary b { font-weight: 600; } .wup > summary .wt { margin-left: auto; color: var(--mute, #6b7385); font-size: 12.5px; white-space: nowrap; } .wup > summary::after { content: '›'; color: var(--mute, #6b7385); transition: transform .15s; } .wup[open] > summary::after { transform: rotate(90deg); }
+.wrole { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--blue-l, #e8f0fe); color: var(--blue, #1f5bc4); } .wrole.mem { background: #f1f3f4; color: #5f6368; }
+.wdev { padding: 0 12px 10px 14px; font-size: 12.5px; color: var(--mute, #6b7385); line-height: 1.7; } .wdev b { color: var(--txt, #1f2329); font-weight: 600; }
+.wlog { border-top: 1px solid var(--line, #e3e7ee); } .wlog > summary { list-style: none; cursor: pointer; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--blue, #1f5bc4); display: flex; } .wlog > summary::-webkit-details-marker { display: none; } .wlog > summary::after { content: '펼치기 ▾'; margin-left: auto; color: var(--mute, #6b7385); font-weight: 600; } .wlog[open] > summary::after { content: '접기 ▴'; }
+.wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
-  <p class="note">누가 언제·어떤 기기로 들어왔는지예요(같은 기기는 10분에 한 번, 7일 보관). 일지 내용은 남지 않아요.</p>
-  <div class="wvlh">사람별 마지막 접속</div><div id="wVlPeople"></div>
-  <details id="wVlFold"><summary class="wvlh">최근 기록</summary><div id="wVlList"></div></details>
-  <div id="wVlCr" hidden><div class="wvlh">모든 사용자 접속 현황 · 일지별</div><p class="note" style="margin:2px 0 4px">서식 소유자(자기 일지 주인)와 공유자 모두요. 사람마다 마지막 접속, 버전, 쓰는 기기(기종·브라우저·앱 여부)를 보여 줘요.</p><div id="wVlUse"></div></div>
-  <div class="actions"><button class="ghost" id="wVlNo">닫기</button></div><div class="msg" id="wVlMsg"></div></div></div>`);
-  $('wVlNo').addEventListener('click', () => close('wVlModal'));
+  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기, '최근 접속 기록'을 누르면 7일 동안의 내역이 펼쳐져요. 일지 내용은 남지 않아요.</p>
+  <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
+  $('wVlModal').querySelector('.wclose').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
   if (acct && CREATOR) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"><span>접속 기록</span>${crTag()}<span class="chev">›</span></button>`); // 접속 기록은 관리자(제작자)만
-  const when = (t) => { const d = new Date(t), m = Math.round((Date.now() - t) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-  // 이름은 일지에 지금 정해 둔 이름(프로필)으로 보여 줘요 — 기록에 남은 옛 이름(Google 계정 이름)보다 먼저
-  const pn = {};
-  const who = (x) => esc(pn[x.by] || x.name || x.email || x.by || '');
-  async function openVl() {
-    closeMenu(); say('wVlMsg', '불러오는 중…'); $('wVlPeople').innerHTML = ''; $('wVlList').innerHTML = ''; $('wVlCr').hidden = !CREATOR; open('wVlModal');
+  const when = (t) => { if (!t) return ''; const d = new Date(t), m = Math.round((Date.now() - t) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const devHtml = (x) => { const ds = Object.values(x.devs || {}).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 5);
+    return (ds.length ? ds.map((d) => `<div><b>${esc(d.model || '기종 모름')}</b> · ${esc((d.ua || '').replace(/^[^·]+· /, ''))} · ${esc(when(d.at))}</div>`).join('') : '<div>기기 정보는 이 사람이 새 버전으로 열면 보여요</div>')
+      + `<div>버전 v${esc(x.b || '?')}${x.b && x.b < BUILD_NOW ? ' · 옛 버전' : ''}</div>`; };
+  async function loadLog(sid, box) {
+    if (box.dataset.done) return; box.dataset.done = '1'; const body = box.querySelector('.wlb'); body.innerHTML = '<div class="wlr"><span>불러오는 중…</span></div>';
     try {
-      const q = await getDocs(query(collection(fs, `vlog/${SID}/v`), orderBy('at', 'desc'), limit(200)));
-      const L = q.docs.map((d) => d.data()), seen = new Map();
-      for (const x of L) if (!seen.has(x.by)) seen.set(x.by, x);
-      await Promise.all([...seen.keys()].map(async (id) => { try { const p = await getDoc(doc(fs, `spaces/${SID}/profiles/${id}`)); if (p.exists() && p.data().name) pn[id] = p.data().name; } catch (e) {} }));
-      $('wVlPeople').innerHTML = [...seen.values()].map((x) => `<div class="wvl"><b>${who(x)}</b><span>${esc(when(x.at))} · ${esc(x.ua || '')}</span></div>`).join('') || '<p class="note">아직 기록이 없어요.</p>';
-      $('wVlList').innerHTML = L.slice(0, 60).map((x) => `<div class="wvl"><b>${who(x)}</b><span>${esc(when(x.at))} · ${esc(x.ua || '')}${x.b ? ' · v' + esc(x.b) : ''}</span></div>`).join('') || '<p class="note">아직 기록이 없어요.</p>';
-      if (CREATOR) {
-        const u = await getDocs(query(collection(fs, 'usage'), orderBy('at', 'desc'), limit(300)));
-        const all = u.docs.map((d) => ({ id: d.id, ...d.data() })), bySid = new Map();
-        for (const x of all) { const k = x.sid || '?'; if (!bySid.has(k)) bySid.set(k, []); bySid.get(k).push(x); }
-        const groups = [...bySid.entries()].sort((a, b) => (a[0] === SID ? -1 : b[0] === SID ? 1 : 0));
-        const devLines = (x) => Object.values(x.devs || {}).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 4).map((d) => `<div class="wvd"><b>${esc(d.model || '기종 모름')}</b> · ${esc(d.ua || '')} · ${esc(when(d.at))}${d.b ? ' · v' + esc(d.b) : ''}</div>`).join('') || '<div class="wvd">기기 정보는 다음 접속부터 보여요</div>';
-        $('wVlUse').innerHTML = groups.map(([sid, xs]) => {
-          xs.sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.at || 0) - (a.at || 0));
-          const ownr = xs.find((x) => x.own), title = sid === SID ? '내 일지' : `${esc((ownr && (ownr.name || ownr.email)) || '이름 모름')}님의 일지`;
-          return `<div class="wug"><div class="wugh">${title} · ${xs.length}명</div>` + xs.map((x) => `<div class="wvl"><b>${esc(x.name || x.email || '')}<span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span></b><span>${esc(when(x.at))}${x.b ? ' · v' + esc(x.b) : ''}${x.b && x.b < BUILD_NOW ? ' (옛 버전)' : ''}</span></div>${devLines(x)}`).join('') + '</div>';
-        }).join('') || '<p class="note">아직 기록이 없어요.</p>';
-      }
+      const q = await getDocs(query(collection(fs, `vlog/${sid}/v`), orderBy('at', 'desc'), limit(80)));
+      body.innerHTML = q.docs.map((d) => d.data()).map((x) => `<div class="wlr"><b>${esc(x.name || x.email || '')}</b><span>${esc(when(x.at))} · ${esc(x.dev || (x.ua || '').replace(/^[^·]+· /, ''))}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>';
+    } catch (er) { body.innerHTML = `<div class="wlr"><span>불러오지 못했어요: ${esc(er.code || er.message)}</span></div>`; box.dataset.done = ''; }
+  }
+  async function openVl() {
+    closeMenu(); say('wVlMsg', '불러오는 중…'); $('wVlBody').innerHTML = ''; open('wVlModal');
+    try {
+      const u = await getDocs(query(collection(fs, 'usage'), orderBy('at', 'desc'), limit(300)));
+      const by = new Map();
+      for (const d of u.docs) { const x = { id: d.id, ...d.data() }, k = x.sid || '?'; if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
+      if (!by.has(SID)) by.set(SID, []);
+      const groups = [...by.entries()].sort((a, b) => (a[0] === SID ? -1 : b[0] === SID ? 1 : Math.max(...b[1].map((x) => x.at || 0)) - Math.max(...a[1].map((x) => x.at || 0))));
+      $('wVlBody').innerHTML = groups.map(([sid, xs]) => {
+        xs.sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.at || 0) - (a.at || 0));
+        const ow = xs.find((x) => x.own), title = sid === SID ? '내 일지' : `${esc((ow && (ow.name || ow.email)) || '이름 모름')}님의 일지`;
+        return `<div class="wug"><div class="wugh">${title}<small>· ${xs.length}명</small></div>`
+          + xs.map((x) => `<details class="wup"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span><span class="wt">${esc(when(x.at))}</span></summary><div class="wdev">${devHtml(x)}</div></details>`).join('')
+          + `<details class="wlog" data-sid="${esc(sid)}"><summary>최근 접속 기록</summary><div class="wlb"></div></details></div>`;
+      }).join('');
+      $('wVlBody').querySelectorAll('.wlog').forEach((el) => el.addEventListener('toggle', () => { if (el.open) loadLog(el.dataset.sid, el); }));
       say('wVlMsg', '');
     } catch (er) { say('wVlMsg', '불러오지 못했어요: ' + (er.code || er.message), true); }
   }
