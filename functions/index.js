@@ -71,28 +71,25 @@ function dayDiff(o, n) {
   if ((o.molly || '') !== (n.molly || '')) out.push(`메모: ${o.molly || '없음'} → ${n.molly || '없음'}`);
   return out;
 }
-// 임시 진단(2시간): 수정 알림이 어디서 멈추는지 제작자 메일로 짧게 보내요
+// 수정 알림: 날짜 칸을 다 고치고 빠져나가면, 알림 켠 다른 구성원에게 바뀐 점을 보내요
 exports.dayAlert = onDocumentWritten('spaces/{sid}/days/{date}', async (ev) => {
   const { sid, date } = ev.params;
   const before = ev.data.before.exists ? ev.data.before.data() : {}, after = ev.data.after.exists ? ev.data.after.data() : null;
-  const D = [`날짜 ${date} · 고친 사람 ${after && after.updatedBy} · fin ${before.fin || 0} → ${after && after.fin || 0} · updatedAt ${after && after.updatedAt}`];
   if (!after || !after.updatedBy || !((after.fin || 0) > (before.fin || 0))) return; // 칸을 빠져나간 순간만
   const nref = db.doc(`spaces/${sid}/dayNoti/${date}`), last = await nref.get();
   const base = last.exists ? last.data() : (Array.isArray(after.hist) && after.hist.length ? after.hist[after.hist.length - 1] : before);
   const diff = dayDiff(base || {}, after);
   await nref.set({ log: after.log || '', work: after.work || '', molly: after.molly || '', at: Date.now() });
-  D.push('비교 기준: ' + (last.exists ? '지난 알림' : '수정 기록'), '바뀐 점: ' + (diff.join(' | ') || '없음'));
   if (!diff.length) return;
   const sp = await db.doc(`spaces/${sid}`).get(); if (!sp.exists) return;
   let who = '공유자'; try { const p = await db.doc(`spaces/${sid}/profiles/${after.updatedBy}`).get(); if (p.exists && p.data().name) who = p.data().name; } catch (e) {}
   const jn = await journalName(sid), ns = await db.collection(`spaces/${sid}/notify`).where('on', '==', true).get();
   const body = `${who} · ${md(date)}\n` + diff.slice(0, 6).join('\n') + (diff.length > 6 ? `\n외 ${diff.length - 6}곳` : '');
   for (const n of ns.docs) {
-    if (n.id === after.updatedBy) { D.push(`${n.id}: 고친 사람이라 건너뜀`); continue; }
-    if (!(await isMember(sid, n.id, sp.data()))) { D.push(`${n.id}: 구성원 확인 실패(프로필 메일 없음?)`); continue; }
-    try { const r = await pushTo(n.id, { title: `[${jn}] 수정 알림`, body: body.slice(0, 600), url: lnk(sid), tag: `day-${sid}-${date}` }); D.push(`${n.id}: 보냄 ${r.sent}/${r.devices}` + (r.errs && r.errs.length ? ' · 오류: ' + r.errs.join(' / ') : '')); } catch (e) { D.push(`${n.id}: 실패 ${e.message}`); logger.error('dayAlert', e); }
+    if (n.id === after.updatedBy) continue;
+    if (!(await isMember(sid, n.id, sp.data()))) continue;
+    try { await pushTo(n.id, { title: `[${jn}] 수정 알림`, body: body.slice(0, 600), url: lnk(sid), tag: `day-${sid}-${date}` }); } catch (e) { logger.error('dayAlert', e); }
   }
-  D.push('알림 켠 사람 수: ' + ns.size); console.log('[dayAlert] ' + D.join(' / ')); // 메일 대신 서버 기록에만
 });
 
 // 사진 알림: 사진은 날짜 기록(days)과 따로(photos) 저장돼서 위 수정 알림에 안 잡혔어요.
@@ -213,7 +210,6 @@ async function fillHolidays() {
 exports.tick = onSchedule({ schedule: '* * * * *', timeZone: 'Asia/Seoul', memory: '256MiB', retryCount: 0 }, async () => {
   const n = seoulNow(), hhmm = `${n.hh}:${n.mi}`;
   const ms = await db.collectionGroup('notify').where('mAt', '==', hhmm).get();
-  if (Date.now() < 1795134362919 && ms.size) logger.info('morning due', hhmm, ms.size);
   for (const d of ms.docs) {
     const x = d.data(), sid = d.ref.parent.parent && d.ref.parent.parent.id;
     if (x.mOn !== true || x.mSent === n.iso || !sid) continue;
@@ -222,7 +218,6 @@ exports.tick = onSchedule({ schedule: '* * * * *', timeZone: 'Asia/Seoul', memor
       await d.ref.update({ mSent: n.iso });
       const r = await sendMorning(sid, d.id, false);
       await d.ref.update({ mLast: { at: Date.now(), sent: r.sent || 0, devices: r.devices || 0, errs: (r.errs || []).slice(0, 2) } }); // 알림 창에 '마지막 아침 알림' 결과로 보여요
-      if (Date.now() < 1795134362919) { try { const c = await db.doc('config/creator').get(); if (c.exists && c.data().uid === d.id) { const { from, t } = await mailer(); await t.sendMail({ from: `"생활일지 진단" <${from}>`, to: from, subject: `[생활일지 진단] 아침 알림 ${hhmm}`, text: `보냄 ${r.sent}/${r.devices}\n${(r.errs || []).join('\n')}` }); } } catch (e) {} } // 임시 진단(2시간 뒤 꺼짐)
     } catch (e) { logger.error('morning', sid, d.id, e); try { await d.ref.update({ mLast: { at: Date.now(), sent: 0, devices: 0, errs: [String(e.message || e).slice(0, 120)] } }); } catch (e2) {} }
   }
   const ps = await db.collection('spaces').where('pdfAt', '==', hhmm).get();
