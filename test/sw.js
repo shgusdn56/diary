@@ -51,7 +51,11 @@ self.addEventListener('notificationclick', (e) => {
   const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     const c = cs.find((x) => x.url.startsWith(self.registration.scope));
-    if (c) return c.focus().then((w) => (w && w.navigate && !w.url.includes(new URL(url).search) ? w.navigate(url) : w)).catch(() => self.clients.openWindow(url));
+    if (c) return c.focus().then((w) => {
+      if (!w || w.url.includes(new URL(url).search)) return w; // 이미 그 일지를 보고 있으면 그대로
+      // 열린 창에 '주소 바꿔치기'를 부탁해요(뒤로가기에 앞 화면이 안 쌓이게). 답이 없으면(옛 화면) 예전처럼 이동
+      return new Promise((ok) => { const ch = new MessageChannel(); const t = setTimeout(() => ok(w.navigate ? w.navigate(url) : w), 800); ch.port1.onmessage = () => { clearTimeout(t); ok(w); }; w.postMessage({ type: 'diary-open', url }, [ch.port2]); });
+    }).catch(() => self.clients.openWindow(url));
     return self.clients.openWindow(url);
   }));
 });
