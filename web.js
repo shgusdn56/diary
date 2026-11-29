@@ -791,16 +791,38 @@ const devOf = (ua) => {
   const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true ? ' · 홈 화면 앱' : '';
   return `${os} · ${br}${app}`;
 };
+// 휴대폰 기종: 기종 코드(예: SM-S928N)를 알아내서 알기 쉬운 이름(갤럭시 S24 울트라)으로 — 모르는 코드는 코드 그대로
+const GX = { S90: 'S22', S91: 'S23', S92: 'S24', S93: 'S25', S94: 'S26' }, GXV = { 1: '', 6: '+', 8: ' 울트라', 7: ' 엣지' };
+function modelName(m) {
+  if (!m) return ''; const c = m.toUpperCase();
+  let x = c.match(/^SM-S(9[0-4])(\d)/); if (x && GX['S' + x[1]]) return `갤럭시 ${GX['S' + x[1]]}${GXV[x[2]] != null ? GXV[x[2]] : ''} (${m})`;
+  x = c.match(/^SM-S7(\d)1/); if (x) return `갤럭시 S2${+x[1] + 2} FE (${m})`;
+  x = c.match(/^SM-F9(\d)6/); if (x) return `갤럭시 Z 폴드${+x[1] + 1} (${m})`;
+  const FL = { F731: '5', F741: '6', F761: '7 FE', F766: '7' }; x = c.match(/^SM-(F7\d\d)/); if (x && FL[x[1]]) return `갤럭시 Z 플립${FL[x[1]]} (${m})`;
+  x = c.match(/^SM-([AM])(\d{2})/); if (x) return `갤럭시 ${x[1]}${x[2]} (${m})`;
+  return m;
+}
+async function deviceModel() {
+  const ua = navigator.userAgent; if (/iPhone/.test(ua)) return '아이폰'; if (/iPad/.test(ua)) return '아이패드';
+  let m = (ua.match(/Android [\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?\)/) || [])[1] || '';
+  if (m === 'K' || /^wv$/.test(m)) m = '';
+  try { if (!m && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const h = await navigator.userAgentData.getHighEntropyValues(['model']); m = h.model || ''; } } catch (e) {}
+  return modelName(m.trim()).slice(0, 60);
+}
+const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
 (async () => {
   // 일지에 정해 둔 내 이름을 먼저 불러와서 남겨요(아직 안 불러왔으면 Google 계정 이름이 남던 문제)
   try { const x = await getDoc(doc(fs, `spaces/${SID}/profiles/${U.uid}`)); if (x.exists() && x.data().name) W.profCache[U.uid] = { ...(W.profCache[U.uid] || {}), ...x.data() }; } catch (e) {}
+  const model = await deviceModel();
   const k = 'diary.vlog.' + SID; let last = 0;
   try { last = +localStorage.getItem(k) || 0; } catch (e) {}
   if (Date.now() - last > 10 * 60e3) {
     try { localStorage.setItem(k, String(Date.now())); } catch (e) {}
-    addDoc(collection(fs, `vlog/${SID}/v`), { by: U.uid, email: U.email || '', name: myName(), at: Date.now(), ua: devOf(navigator.userAgent), b: BUILD_NOW }).catch(() => {});
+    addDoc(collection(fs, `vlog/${SID}/v`), { by: U.uid, email: U.email || '', name: myName(), at: Date.now(), ua: devOf(navigator.userAgent), dev: model, b: BUILD_NOW }).catch(() => {});
   }
-  setDoc(doc(fs, 'usage', U.uid), { email: U.email || '', name: myName(), at: Date.now(), b: BUILD_NOW, sid: SID, own: isOwner() }, { merge: true }).catch(() => {});
+  // 사용 현황: 사람마다 한 줄 + 기기(기종·브라우저)마다 마지막 접속 — 제작자만 봐요
+  const ua = devOf(navigator.userAgent), dk = shortHash(model + '|' + ua);
+  setDoc(doc(fs, 'usage', U.uid), { email: U.email || '', name: myName(), at: Date.now(), b: BUILD_NOW, sid: SID, own: space.owner === U.uid, devs: { [dk]: { ua, model, at: Date.now(), b: BUILD_NOW } } }, { merge: true }).catch(() => {});
 })();
 // 알려 두기: 구성원은 '주인이 들어온 기록을 볼 수 있어요', 다른 일지 주인은 '제작자는 마지막 사용일·버전만 봐요'
 (() => {
@@ -808,7 +830,7 @@ const devOf = (ua) => {
   const add = () => {
     if (note.querySelector('.wvnote')) return;
     const s = document.createElement('span'); s.className = 'wvnote';
-    s.textContent = isOwner() ? ' 함께 쓰는 분이 언제 들어왔는지(기기 종류까지)는 일지 주인만 볼 수 있어요.' + (CREATOR ? '' : ' 제작자는 이 일지의 마지막 사용일과 버전만 볼 수 있어요(일지 내용·접속 기록은 볼 수 없어요).') : ' 일지 주인은 누가 언제 들어왔는지(기기 종류까지) 볼 수 있어요. 일지 내용 말고 들어온 시각만 남아요.';
+    s.textContent = CREATOR ? ' 누가 언제·어떤 기기로 들어왔는지는 메뉴 → 접속 기록에서 볼 수 있어요(노현우님만).' : ' 일지를 연 시각과 기기 종류(휴대폰 기종·브라우저)는 서비스 관리를 위해 제작자만 볼 수 있어요. 일지 내용은 남지 않아요.';
     note.appendChild(s);
   };
   new MutationObserver(add).observe(note, { childList: true, characterData: true, subtree: true }); add();
@@ -816,7 +838,10 @@ const devOf = (ua) => {
 // 메뉴 '접속 기록'(일지 주인): 사람별 마지막 접속 + 최근 기록 / 제작자는 '다른 일지 주인'의 마지막 사용일·버전도
 {
   const st5 = document.createElement('style');
-  st5.textContent = `#wVlList, #wVlUse { max-height: 46vh; overflow: auto; }
+  st5.textContent = `#wVlList { max-height: 46vh; overflow: auto; } #wVlUse { max-height: 60vh; overflow: auto; }
+.wug { border: 1px solid var(--line, #e3e7ee); border-radius: 10px; padding: 6px 10px; margin: 8px 0; } .wug > .wugh { font-size: 12.5px; font-weight: 700; color: var(--mute, #6b7385); margin: 2px 0 4px; }
+.wvd { font-size: 12px; color: var(--mute, #6b7385); padding: 1px 0 1px 10px; } .wvd b { color: var(--txt, #1f2329); font-weight: 600; }
+.wrole { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-left: 6px; background: var(--blue-l, #e8f0fe); color: var(--blue, #1f5bc4); } .wrole.mem { background: #f1f3f4; color: #5f6368; }
 .wvl { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line, #e3e7ee); font-size: 13px; } .wvl:last-child { border-bottom: 0; }
 .wvl { flex-wrap: wrap; } .wvl b { font-weight: 600; flex: none; white-space: nowrap; } .wvl span { flex: 1 1 auto; min-width: 0; text-align: right; color: var(--mute, #6b7385); font-size: 12px; }
 #wVlFold { margin-top: 10px; } #wVlFold > summary { list-style: none; cursor: pointer; margin: 0; display: flex; align-items: center; gap: 6px; } #wVlFold > summary::-webkit-details-marker { display: none; } #wVlFold > summary::after { content: '펼치기 ▾'; margin-left: auto; font-weight: 600; color: var(--mute, #6b7385); } #wVlFold[open] > summary::after { content: '접기 ▴'; }
@@ -824,14 +849,14 @@ const devOf = (ua) => {
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
-  <p class="note">이 일지에 누가 언제 들어왔는지예요(같은 기기는 10분에 한 번, 7일 보관). 일지 내용은 남지 않아요.</p>
+  <p class="note">누가 언제·어떤 기기로 들어왔는지예요(같은 기기는 10분에 한 번, 7일 보관). 일지 내용은 남지 않아요.</p>
   <div class="wvlh">사람별 마지막 접속</div><div id="wVlPeople"></div>
   <details id="wVlFold"><summary class="wvlh">최근 기록</summary><div id="wVlList"></div></details>
-  <div id="wVlCr" hidden><div class="wvlh">다른 일지 주인 · 마지막 사용일과 버전 ${crTag()}</div><div id="wVlUse"></div></div>
+  <div id="wVlCr" hidden><div class="wvlh">모든 사용자 접속 현황 · 일지별</div><p class="note" style="margin:2px 0 4px">서식 소유자(자기 일지 주인)와 공유자 모두요. 사람마다 마지막 접속, 버전, 쓰는 기기(기종·브라우저·앱 여부)를 보여 줘요.</p><div id="wVlUse"></div></div>
   <div class="actions"><button class="ghost" id="wVlNo">닫기</button></div><div class="msg" id="wVlMsg"></div></div></div>`);
   $('wVlNo').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
-  if (acct) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"${isOwner() ? '' : ' hidden'}><span>접속 기록</span><span class="chev">›</span></button>`);
+  if (acct && CREATOR) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"><span>접속 기록</span>${crTag()}<span class="chev">›</span></button>`); // 접속 기록은 관리자(제작자)만
   const when = (t) => { const d = new Date(t), m = Math.round((Date.now() - t) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   // 이름은 일지에 지금 정해 둔 이름(프로필)으로 보여 줘요 — 기록에 남은 옛 이름(Google 계정 이름)보다 먼저
   const pn = {};
@@ -846,9 +871,16 @@ const devOf = (ua) => {
       $('wVlPeople').innerHTML = [...seen.values()].map((x) => `<div class="wvl"><b>${who(x)}</b><span>${esc(when(x.at))} · ${esc(x.ua || '')}</span></div>`).join('') || '<p class="note">아직 기록이 없어요.</p>';
       $('wVlList').innerHTML = L.slice(0, 60).map((x) => `<div class="wvl"><b>${who(x)}</b><span>${esc(when(x.at))} · ${esc(x.ua || '')}${x.b ? ' · v' + esc(x.b) : ''}</span></div>`).join('') || '<p class="note">아직 기록이 없어요.</p>';
       if (CREATOR) {
-        const u = await getDocs(query(collection(fs, 'usage'), orderBy('at', 'desc'), limit(100)));
-        const others = u.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => x.id !== U.uid && x.own);
-        $('wVlUse').innerHTML = others.map((x) => `<div class="wvl"><b>${who(x)}</b><span>${esc(when(x.at))}${x.b ? ' · v' + esc(x.b) : ''}${x.b && x.b < BUILD_NOW ? ' (옛 버전)' : ''}</span></div>`).join('') || '<p class="note">아직 다른 일지 주인이 없어요.</p>';
+        const u = await getDocs(query(collection(fs, 'usage'), orderBy('at', 'desc'), limit(300)));
+        const all = u.docs.map((d) => ({ id: d.id, ...d.data() })), bySid = new Map();
+        for (const x of all) { const k = x.sid || '?'; if (!bySid.has(k)) bySid.set(k, []); bySid.get(k).push(x); }
+        const groups = [...bySid.entries()].sort((a, b) => (a[0] === SID ? -1 : b[0] === SID ? 1 : 0));
+        const devLines = (x) => Object.values(x.devs || {}).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 4).map((d) => `<div class="wvd"><b>${esc(d.model || '기종 모름')}</b> · ${esc(d.ua || '')} · ${esc(when(d.at))}${d.b ? ' · v' + esc(d.b) : ''}</div>`).join('') || '<div class="wvd">기기 정보는 다음 접속부터 보여요</div>';
+        $('wVlUse').innerHTML = groups.map(([sid, xs]) => {
+          xs.sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.at || 0) - (a.at || 0));
+          const ownr = xs.find((x) => x.own), title = sid === SID ? '내 일지' : `${esc((ownr && (ownr.name || ownr.email)) || '이름 모름')}님의 일지`;
+          return `<div class="wug"><div class="wugh">${title} · ${xs.length}명</div>` + xs.map((x) => `<div class="wvl"><b>${esc(x.name || x.email || '')}<span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span></b><span>${esc(when(x.at))}${x.b ? ' · v' + esc(x.b) : ''}${x.b && x.b < BUILD_NOW ? ' (옛 버전)' : ''}</span></div>${devLines(x)}`).join('') + '</div>';
+        }).join('') || '<p class="note">아직 기록이 없어요.</p>';
       }
       say('wVlMsg', '');
     } catch (er) { say('wVlMsg', '불러오지 못했어요: ' + (er.code || er.message), true); }
