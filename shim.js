@@ -231,8 +231,8 @@ const user = {
   id: async () => U.uid,
   me: async () => ({ id: U.uid, name: U.displayName || '', email: U.email }),
   email: async () => U.email,
-  isOwner: async () => SPACE.owner === U.uid,
-  canEdit: async () => SPACE.owner === U.uid,
+  isOwner: async () => SPACE.owner === U.uid && window.__AS !== 'sharer', // 미리보기 '공유자'면 주인이 아닌 것처럼
+  canEdit: async () => SPACE.owner === U.uid && window.__AS !== 'sharer',
   can: async (k) => k === 'data.write' ? ['owner', 'edit'].includes((SPACE.roles || {})[U.email]) : null,
   profiles: async (ids) => {
     const out = {};
@@ -279,9 +279,14 @@ onAuthStateChanged(auth, async (u) => {
     if (cached) pickSpace(u).then((sp) => { if (!sp || sp.id !== cached.id || roleKey(sp) !== roleKey(cached) || sp.memoLabel !== cached.memoLabel) location.reload(); }).catch(() => {});
     (async () => { try { const pr = await getDoc(doc(fs, `spaces/${SID}/profiles/${u.uid}`)); if (!pr.exists() || !pr.data().set) await setDoc(doc(fs, `spaces/${SID}/profiles/${u.uid}`), { name: u.displayName || u.email.split('@')[0], email: u.email }, { merge: true }); } catch (e) {} })(); // 직접 정한 이름(set)은 그대로 둬요
     window.__CREATOR = u.email === CREATOR_EMAIL && SPACE.owner === u.uid;
+    // 제작자 전용 '다른 사람 화면 미리보기'(이 탭에서만): 화면만 공유자·서식 소유자처럼 보여요. 권한은 그대로라 고친 내용은 진짜 일지에 저장돼요
+    let AS = ''; try { AS = sessionStorage.getItem('diary.as') || ''; } catch (e) {}
+    if (!(window.__CREATOR && (AS === 'sharer' || AS === 'owner'))) AS = '';
+    if (AS) window.__CREATOR = false;
+    window.__AS = AS;
     if (typeof SPACE.memoLabel === 'string' && SPACE.memoLabel) window.__DEF_LABEL = SPACE.memoLabel.slice(0, 12);
     gate.hidden = true;
-    window.__web = { fs, auth, U: u, SID, SPACE, profCache, creator: u.email === CREATOR_EMAIL };
+    window.__web = { fs, auth, U: u, SID, SPACE, profCache, creator: u.email === CREATOR_EMAIL && !AS, as: AS };
     window.__step = '일지 열림';
     runApp();
     setTimeout(runDiag, /[?&]diag/.test(location.search) ? 3000 : 12000);

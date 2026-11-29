@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROLE = { owner: '주인', edit: '함께 쓰기', view: '보기만' };
 let space = W.SPACE;
-const isOwner = () => space.owner === U.uid;
+const isOwner = () => space.owner === U.uid && W.as !== 'sharer'; // 제작자의 '공유자 화면 미리보기' 중엔 주인이 아닌 것처럼
 
 // ── 아티팩트에서만 되던 메뉴(서식 업데이트 메일, 기능 확인)는 감춰요 — 휴대폰 알림·PDF 백업 메일은 웹앱용으로 바꿔 끼워요(아래)
 const st = document.createElement('style');
@@ -663,6 +663,27 @@ if (CREATOR) {
     u.pathname = IS_TEST ? base : base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'test/';
     u.searchParams.delete('welcome'); location.href = u.href;
   });
+}
+
+// ── 다른 사람 화면 미리보기 (제작자 전용): 공유자·서식 받은 소유자에게 메뉴·화면이 어떻게 보이는지 이 탭에서만 바꿔 봐요
+//  화면만 바뀌고 권한은 그대로예요(미리보기 중에 고친 내용도 진짜 일지에 저장돼요). 위쪽 띠의 '끝내기'로 돌아와요
+const AS_NAME = { sharer: '공유자(같이 쓰는 사람)', owner: '서식 받은 소유자(자기 일지 주인)' };
+const setAs = (v) => { try { if (v) sessionStorage.setItem('diary.as', v); else sessionStorage.removeItem('diary.as'); } catch (e) {} location.reload(); };
+if (CREATOR) {
+  const acct = $('wAcct');
+  if (acct) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wAsBtn" type="button"><span>다른 사람 화면 보기</span>${crTag()}<span class="chev">›</span></button>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wAsModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>다른 사람 화면 보기</h2>
+    <p class="note">고른 사람의 눈으로 이 일지를 열어 봐요. 메뉴·단추·안내가 그 사람에게 보이는 그대로 나와요. 이 탭에서만 바뀌고, 위쪽 띠의 <b>끝내기</b>를 누르면 돌아와요.</p>
+    <div class="aubox"><div class="auh"><b>${AS_NAME.sharer}</b></div><p class="note" style="margin:4px 0 8px">내 일지에 초대받아 같이 쓰는 사람이에요. 주인 전용·제작자 전용 메뉴가 빠져요.</p><div class="aur"><button type="button" class="go" data-as="sharer">이 화면으로 보기</button></div></div>
+    <div class="aubox"><div class="auh"><b>${AS_NAME.owner}</b></div><p class="note" style="margin:4px 0 8px">'새 일지 허락'으로 자기 일지를 따로 받은 사람이에요. 자기 일지의 주인이지만 제작자 전용 메뉴는 없어요.</p><div class="aur"><button type="button" class="go" data-as="owner">이 화면으로 보기</button></div></div>
+    <p class="note" style="color:#d93025">미리보기 중에도 권한은 그대로라, 글을 고치면 진짜 일지에 저장돼요.</p></div></div>`);
+  $('wAsModal').querySelector('.wclose').addEventListener('click', () => close('wAsModal'));
+  $('wAsModal').querySelectorAll('[data-as]').forEach((b) => b.addEventListener('click', () => setAs(b.dataset.as)));
+  $('wAsBtn').addEventListener('click', () => { closeMenu(); open('wAsModal'); });
+}
+if (W.as && AS_NAME[W.as]) {
+  document.body.insertAdjacentHTML('beforeend', `<div id="wAsBar" style="position:fixed;left:50%;transform:translateX(-50%);top:calc(4px + env(safe-area-inset-top));z-index:2147483002;background:#6b3fd6;color:#fff;font:700 12px/1.4 system-ui,sans-serif;padding:5px 6px 5px 12px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;white-space:nowrap">미리보기: ${AS_NAME[W.as]} 화면<button type="button" id="wAsEnd" style="border:0;border-radius:999px;background:#fff;color:#6b3fd6;font:700 12px system-ui,sans-serif;padding:3px 10px">끝내기</button></div>`);
+  $('wAsEnd').addEventListener('click', () => setAs(''));
 }
 
 // ── 기능 설명서 창 맨 위: 사용설명서 PDF 받기 (사이트의 guide.pdf — 설명서를 고칠 때 GUIDE_V도 같이 올려요)
