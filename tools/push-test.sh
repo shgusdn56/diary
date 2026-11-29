@@ -36,12 +36,12 @@ tag = '''<div id="testBadge" style="position:fixed;left:6px;bottom:calc(6px + en
   const [li, ti, lw, tw, ls, ts] = await Promise.all([g('../'), g('./'), g('../web.js'), g('web.js'), g('../sw.js'), g('sw.js')]);
   const bn = (s) => (s.match(/const BUILD = (\\d+)/) || [])[1] || '?';
   const lb = bn(li), tb = bn(ti), diff = [];
-  if (lb !== tb) diff.push('일지 화면'); if (lw !== tw) diff.push('웹앱 창'); if (ls !== ts) diff.push('빠르게 열기');
+  if (lb !== tb) diff.push('일지 화면'); if (lw !== tw) diff.push('메뉴·알림 기능'); if (ls !== ts) diff.push('알림 받기·빠르게 열기');
   sh.textContent = '시험판 v' + tb + (diff.length ? ' · 미반영 ▴' : ' ✓');
   if (!li || !lw) { b.textContent = '시험판 v' + tb + ' · 원래 주소와 비교하지 못했어요'; return; }
   if (!diff.length) { box.style.background = '#188038'; b.textContent = '시험판 v' + tb + ' · 원래 일지에 업데이트됨(같아요)'; }
   else {
-    b.textContent = '시험판 v' + tb + ' · 아직 업데이트 안 함 (원래 v' + lb + ' · 다른 곳: ' + diff.join(', ') + ')';
+    b.textContent = lb === tb ? '시험판 v' + tb + ' · 일지 화면은 원래 일지와 같고, ' + diff.join('·') + '에 고친 게 아직 업데이트 안 됐어요' : '시험판 v' + tb + ' · 아직 업데이트 안 함 (원래 v' + lb + ' · 다른 곳: ' + diff.join(', ') + ')';
     // 제작자: 이 자리에서 바로 원래 주소에 올리기 (실제 동작은 web.js의 window.__testRelease)
     const go = document.createElement('button'); go.type = 'button'; go.textContent = '원래 일지에 업데이트';
     go.style.cssText = 'display:block;margin-top:4px;border:0;border-radius:8px;background:#fff;color:#e8710a;font:700 12px system-ui,sans-serif;padding:4px 10px;pointer-events:auto';
