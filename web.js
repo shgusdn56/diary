@@ -133,7 +133,6 @@ const menu = $('menu'), anchor = $('mCatAdd');
 if (menu && anchor) {
   anchor.insertAdjacentHTML('beforebegin', `<div id="wAcct" style="margin-top:8px;border-top:1px solid var(--line,#e3e7ee);padding-top:6px">
     <button class="mrowbtn" id="wNameBtn" type="button"><span>내 이름</span><span class="mval" id="wNameVal"></span><span class="chev">›</span></button>
-    <button class="mrowbtn" id="wImpBtn" type="button"${isOwner() ? '' : ' hidden'}><span>옮기기 파일 가져오기</span><span class="chev">›</span></button>
     <button class="mrowbtn" id="wOutBtn" type="button"><span>로그아웃</span><span class="mval">${esc(U.email)}</span><span class="chev">›</span></button></div>`);
   // 이 아래 메뉴들도 일지의 '메뉴 순서·이름 편집'을 따르게 메뉴 목록 안으로 옮겨요(나중에 붙는 항목도 그때마다)
   { const acct = $('wAcct'); let tm = 0;
@@ -146,53 +145,6 @@ if (menu && anchor) {
   $('wNameBtn').addEventListener('click', () => { closeMenu(); const p = W.profCache[U.uid]; $('wName').value = (p && p.name) || U.displayName || ''; say('wNameMsg', ''); open('wNameModal'); setTimeout(showName, 1500); });
   $('wOutBtn').addEventListener('click', () => { closeMenu(); window.__logout(); });
 }
-
-// ── 옮기기 파일 가져오기: Claude 일지에서 꺼낸 내용(날짜별 기록·쪽지·사진·설정·수정 기록·나만 보는 일지)을 이 일지에 넣어요
-document.body.insertAdjacentHTML('beforeend', `<input type="file" id="wImpFile" accept=".json,application/json" hidden>
-<div class="modal" id="wImpModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>옮기기 파일 가져오기</h2>
-  <p class="note" id="wImpNote">Claude 일지에서 꺼낸 옮기기 파일(.json)을 골라 주세요. 같은 날짜의 내용은 파일 내용으로 바뀌어요.</p>
-  <div class="actions"><button class="ghost" id="wImpNo">닫기</button><button class="go" id="wImpPick">파일 고르기</button></div><div class="msg" id="wImpMsg"></div></div></div>`);
-$('wImpNo').addEventListener('click', () => close('wImpModal'));
-$('wImpPick').addEventListener('click', () => $('wImpFile').click());
-if ($('wImpBtn')) $('wImpBtn').addEventListener('click', () => { closeMenu(); say('wImpMsg', ''); open('wImpModal'); });
-$('wImpFile').addEventListener('change', async (e) => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-  say('wImpMsg', '파일을 읽는 중…');
-  let M; try { M = JSON.parse(await f.text()); } catch (er) { say('wImpMsg', '옮기기 파일을 읽지 못했어요.', true); return; }
-  if (!M || M.kind !== 'diary-migration' || !Array.isArray(M.docs)) { say('wImpMsg', '일지 옮기기 파일이 아니에요.', true); return; }
-  if (!isOwner()) { say('wImpMsg', '일지 주인만 가져올 수 있어요.', true); return; }
-  const OLD = M.oldOwnerId, NEW = U.uid;
-  const swap = (v) => { if (typeof v === 'string') return v === OLD ? NEW : v; if (Array.isArray(v)) return v.map(swap); if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k === OLD ? NEW : k] = swap(x); return o; } return v; };
-  const target = (p) => {
-    const seg = p.split('/').map((x) => (x === OLD ? NEW : x));
-    if (seg[0] === 'data' && seg[1] === 'users') { if (seg[2] !== NEW) return null; return `private/${NEW}/s_${SID}/${seg.slice(3).join('/')}`; }
-    return `spaces/${SID}/${seg.join('/')}`;
-  };
-  const jobs = M.docs.map(([p, d]) => [target(p), swap(d)]).filter(([p]) => p && p.split('/').length % 2 === 0);
-  let done = 0, fail = 0;
-  $('wImpPick').disabled = true;
-  // 이미 웹앱에 같은 문서가 있으면 더 새것만 남겨요(웹앱에서 고친 날짜를 옛 내용으로 덮지 않게)
-  let kept = 0, same = 0;
-  for (const [p, d] of jobs) {
-    try {
-      const cur = await getDoc(doc(fs, p));
-      if (cur.exists()) {
-        const a = cur.data() || {}, ta = +a.updatedAt || 0, tb = +(d && d.updatedAt) || 0;
-        if (JSON.stringify(a) === JSON.stringify(d)) { same++; done++; continue; }
-        if (!(tb > ta)) { if (tb === ta) same++; else kept++; done++; continue; }
-      }
-      await setDoc(doc(fs, p), d);
-    } catch (er) { fail++; console.warn('[import]', p, er && er.code); }
-    done++; if (done % 5 === 0 || done === jobs.length) say('wImpMsg', `옮기는 중… ${done} / ${jobs.length}`);
-  }
-  if (M.space && typeof M.space.memoLabel === 'string') { try { await updateDoc(doc(fs, 'spaces', SID), 'memoLabel', M.space.memoLabel.slice(0, 12)); } catch (er) {} }
-  for (const [id, pr] of Object.entries(M.profiles || {})) {
-    const key = id === OLD ? NEW : id;
-    try { const cur = await getDoc(doc(fs, `spaces/${SID}/profiles/${key}`)); if (!(cur.exists() && cur.data().set)) await setDoc(doc(fs, `spaces/${SID}/profiles/${key}`), { name: pr.name || '', set: true, ...(key === NEW ? { email: U.email } : {}) }, { merge: true }); } catch (er) {}
-  }
-  $('wImpPick').disabled = false;
-  say('wImpMsg', (fail ? `${jobs.length - fail - kept - same}개를 옮겼고 ${fail}개는 옮기지 못했어요. 같은 파일을 한 번 더 가져와 주세요.` : `${jobs.length - kept - same}개를 옮겼어요.`) + (kept ? ` 웹앱 쪽이 더 새로운 ${kept}개는 그대로 뒀어요.` : '') + (same ? ` 이미 같은 ${same}개는 건너뛰었어요.` : '') + (fail ? '' : ' 새로고침하면 옮긴 내용으로 열려요.'), !!fail);
-});
 
 // ── 휴대폰 알림(4단계): 이 기기에서 알림 받기, 수정 알림, 오늘 일정 알림 — 서버(Cloud Functions)가 보내요
 const CREATOR = !!W.creator;
