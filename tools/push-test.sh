@@ -27,16 +27,19 @@ s = s.replace('href="shim.js"', f'href="../shim.js?v={V}"').replace('src="shim.j
 s = s.replace(f'<script type="module" src="../shim.js?v={V}">', f'<script>window.__WEBJS = new URL("web.js?v={V}", location.href).href;</script>\n<script type="module" src="../shim.js?v={V}">', 1)
 assert 'window.__WEBJS' in s
 # 시험판 표시: 원래 주소(../)와 화면 파일을 비교해서 '아직 안 올림'인지 '올라감'인지 보여 줘요
-tag = '''<div id="testBadge" style="position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2147483003;background:#e8710a;color:#fff;font:700 12px/1.4 system-ui,sans-serif;padding:4px 10px;border-radius:10px;pointer-events:none;max-width:70vw">시험판 · 비교하는 중…</div>
+tag = '''<div id="testBadge" style="position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483003;background:#e8710a;color:#fff;font:700 11px/1.4 system-ui,sans-serif;padding:3px 9px;border-radius:999px;cursor:pointer;max-width:70vw;opacity:.92;box-shadow:0 2px 6px rgba(0,0,0,.2)"><span id="tbShort">시험판</span><div id="tbFull" hidden>시험판 · 비교하는 중…</div></div>
 <script>(async () => {
-  const b = document.getElementById('testBadge');
+  const box = document.getElementById('testBadge'), b = document.getElementById('tbFull'), sh = document.getElementById('tbShort');
+  // 평소엔 작은 '시험판 v…' 알약만 보이고(다른 단추를 가리지 않게), 누르면 자세한 내용·업데이트 단추가 펼쳐져요
+  box.addEventListener('click', (e) => { if (e.target.closest('button')) return; const open = b.hidden; b.hidden = !open; sh.hidden = open; box.style.borderRadius = open ? '10px' : '999px'; box.style.padding = open ? '4px 10px' : '3px 9px'; });
   const g = async (u) => { try { const r = await fetch(u + '?x=' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } };
   const [li, ti, lw, tw, ls, ts] = await Promise.all([g('../'), g('./'), g('../web.js'), g('web.js'), g('../sw.js'), g('sw.js')]);
   const bn = (s) => (s.match(/const BUILD = (\\d+)/) || [])[1] || '?';
   const lb = bn(li), tb = bn(ti), diff = [];
   if (lb !== tb) diff.push('일지 화면'); if (lw !== tw) diff.push('웹앱 창'); if (ls !== ts) diff.push('빠르게 열기');
+  sh.textContent = '시험판 v' + tb + (diff.length ? ' · 미반영 ▴' : ' ✓');
   if (!li || !lw) { b.textContent = '시험판 v' + tb + ' · 원래 주소와 비교하지 못했어요'; return; }
-  if (!diff.length) { b.style.background = '#188038'; b.textContent = '시험판 v' + tb + ' · 원래 일지에 업데이트됨(같아요)'; }
+  if (!diff.length) { box.style.background = '#188038'; b.textContent = '시험판 v' + tb + ' · 원래 일지에 업데이트됨(같아요)'; }
   else {
     b.textContent = '시험판 v' + tb + ' · 아직 업데이트 안 함 (원래 v' + lb + ' · 다른 곳: ' + diff.join(', ') + ')';
     // 제작자: 이 자리에서 바로 원래 주소에 올리기 (실제 동작은 web.js의 window.__testRelease)
