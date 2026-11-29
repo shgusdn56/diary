@@ -1,6 +1,7 @@
 # 생활일지 웹앱 — 작업 안내 (Claude용)
 
-- 대답은 한국어로. 사용자: 노현우(제작자, shgusdn56@gmail.com).
+- **사용자에게 하는 말은 처음부터 끝까지 전부 한국어로.** 최종 대답뿐 아니라 중간 진행 안내 한 줄까지 모두 해당해요(코드·파일 이름·명령어만 영어 그대로). 도구 결과나 코드가 영어여도, 대화가 길어져도 바꾸지 않아요. 사용자: 노현우(제작자, shgusdn56@gmail.com).
+  - 영어로 대답하면 `.claude/settings.json`의 Stop 훅(`tools/korean-check.py`)이 막고 한국어로 다시 쓰게 해요.
 - 사이트: https://shgusdn56.github.io/diary/ (GitHub Pages, main 브랜치를 그대로 공개)
 - 일지 화면 코드는 `src/app.html` 하나. 고친 뒤 `python3 tools/build.py`로 `index.html`을 만들어 함께 올려요.
   - `src/app.html`은 공개 저장소에 올라가므로 개인 내용(일지 글, 이름, 메일, 반려견 이름 등)을 넣지 않아요.
