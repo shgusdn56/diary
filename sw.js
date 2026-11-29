@@ -42,7 +42,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let p = {}; try { p = e.data ? e.data.json() : {}; } catch (er) { p = { body: e.data ? e.data.text() : '' }; }
   const d = p.data || p.notification || p;
-  const opt = { body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', data: { url: d.url || self.registration.scope } };
+  const opt = { body: d.body || '', icon: 'icon-192.png?v=face1', badge: 'badge-96.png?v=face1', data: { url: d.url || self.registration.scope } };
   if (d.tag) { opt.tag = d.tag; opt.renotify = true; }
   e.waitUntil(self.registration.showNotification(d.title || '생활일지', opt));
 });

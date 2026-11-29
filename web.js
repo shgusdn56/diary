@@ -357,7 +357,7 @@ $('wDevLocal').addEventListener('click', async () => {
     if (!('Notification' in window)) throw new Error('이 브라우저는 알림을 지원하지 않아요');
     if (Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') throw new Error('알림 허용이 꺼져 있어요(브라우저·휴대폰 설정에서 허용해 주세요)'); }
     const reg = await pushReg();
-    await reg.showNotification('[생활일지] 이 기기 알림 확인', { body: '이 알림이 보이면 휴대폰 화면 쪽 설정은 정상이에요.', icon: new URL((window.__WEBJS ? '../' : './') + 'icon-192.png', location.href).href, tag: 'local-test' });
+    await reg.showNotification('[생활일지] 이 기기 알림 확인', { body: '이 알림이 보이면 휴대폰 화면 쪽 설정은 정상이에요.', icon: new URL((window.__WEBJS ? '../' : './') + 'icon-192.png?v=face1', location.href).href, tag: 'local-test' });
     // 브라우저가 알림을 실제로 만들어 두었는지 확인: 있으면 휴대폰이 숨긴 것, 없으면 브라우저가 버린 것
     await new Promise((ok) => setTimeout(ok, 700));
     let n = -1; try { n = (await reg.getNotifications({ tag: 'local-test' })).length; } catch (e) {}
