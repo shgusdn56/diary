@@ -912,3 +912,19 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (newer) apply(); else check(); } });
   document.addEventListener('focusout', () => setTimeout(() => { if (newer && !busy() && document.getElementById('wNew')) apply(); }, 3000)); // 쓰기를 마치고 저장될 틈(3초)을 둔 뒤 바꿔요
 })();
+
+// 앱 아이콘의 숫자 뱃지: 휴대폰은 알림 창에 남아 있는 이 앱 알림 수를 아이콘에 달아요.
+// 일지를 열었으면(화면에 보이면) 이미 본 것이니, 알림 창에 남은 일지 알림을 지워 뱃지도 같이 없애요.
+(() => {
+  if (!('serviceWorker' in navigator)) return;
+  const clear = async () => {
+    if (document.hidden) return;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration(new URL(window.__WEBJS ? '../' : './', location.href).href);
+      if (reg && reg.getNotifications) (await reg.getNotifications()).forEach((n) => n.close());
+    } catch (e) {}
+    try { if (navigator.clearAppBadge) await navigator.clearAppBadge(); } catch (e) {}
+  };
+  setTimeout(clear, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(clear, 800); });
+})();
