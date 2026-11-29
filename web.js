@@ -448,6 +448,9 @@ st3.textContent = `#mUpd.crrow::after, #mUpd.ownrow::after { display: none !impo
 .wcnt { margin-left: auto; font-size: 12px; } .wchev { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 4px 3px 6px; transition: transform .15s; }
 .wrel[open] .wchev { transform: rotate(-135deg); margin-bottom: -3px; }
 .wtools { display: flex; justify-content: flex-end; gap: 6px; margin-top: -4px; } .wtools button { font: inherit; font-size: 12.5px; border: 0; background: none; color: var(--blue, #1f5bc4); padding: 4px 6px; cursor: pointer; }
+/* 업데이트 내역 창: 제목·닫기는 늘 보이고, 가운데 기록 목록만 스크롤돼요(PC 창보다 길어 위아래가 잘리던 문제) */
+#wUpdModal .sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; position: relative; } #wUpdModal .sheet > * { flex: none; }
+#wUpdModal #wUpdList { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px; }
 body:has(.modal.on) #testBadge, body.menuon #testBadge, body:has(#wDiag) #testBadge { display: none !important; }`;
 document.head.appendChild(st3);
 document.body.insertAdjacentHTML('beforeend', `
