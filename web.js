@@ -664,7 +664,7 @@ if (CREATOR) {
     closeMenu();
     const u = new URL(location.href), base = u.pathname.replace(/test\/?(index\.html)?$/, '');
     u.pathname = IS_TEST ? base : base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'test/';
-    u.searchParams.delete('welcome'); location.href = u.href;
+    u.searchParams.delete('welcome'); location.replace(u.href); // 바꿔치기: 뒤로가기를 눌러도 방금 있던 판(시험판↔원래)으로 되돌아가지 않게
   });
 }
 
@@ -928,3 +928,11 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   setTimeout(clear, 1500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(clear, 800); });
 })();
+
+// 알림을 눌렀을 때 이미 열린 일지 창을 그 주소로 '바꿔치기'(sw.js가 부탁) — 뒤로가기에 앞 화면(예: 시험판)이 쌓이지 않게
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+  const d = e.data; if (!d || d.type !== 'diary-open' || typeof d.url !== 'string') return;
+  try { if (e.ports && e.ports[0]) e.ports[0].postMessage('ok'); } catch (er) {}
+  const u = new URL(d.url, location.href); if (u.origin !== location.origin) return;
+  if (u.href !== location.href) location.replace(u.href);
+});
