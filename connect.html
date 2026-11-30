@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>생활일지 버디 연결</title>
+<link rel="icon" href="dog-48.png?v=face1">
+<style>
+  /* 생활일지 버디(Claude 커넥터) 연결 페이지: Claude가 '연결'을 누르면 여기로 와서 Google 로그인 → 허락하면 Claude로 돌아가요 */
+  :root { --blue: #1f5bc4; --blue-l: #e8f0fe; --ink: #1f2329; --mute: #6b7385; --line: #e3e7ee; --bg: #f3f5f9; --card: #fff; --red: #d93025; }
+  @media (prefers-color-scheme: dark) { :root { --blue: #6ea0ff; --blue-l: #1d2a44; --ink: #e8ecf2; --mute: #9aa3b2; --line: #2c3340; --bg: #12151b; --card: #1a1f27; --red: #ff6b5e; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px 16px; background: var(--bg); color: var(--ink); font: 15px/1.6 "Noto Sans KR", system-ui, -apple-system, sans-serif; }
+  .card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 22px 22px; box-shadow: 0 8px 24px rgba(20,30,50,.08); text-align: center; }
+  .logo { width: 76px; height: 76px; border-radius: 20px; border: 1px solid var(--line); background: #fff; }
+  h1 { font-size: 20px; margin: 12px 0 4px; color: var(--blue); }
+  .sub { color: var(--mute); margin: 0 0 16px; font-size: 14px; }
+  ul { text-align: left; margin: 0 0 16px; padding: 12px 14px 12px 30px; background: var(--blue-l); border-radius: 12px; font-size: 14px; }
+  li { margin: 2px 0; }
+  #gbtn { display: flex; justify-content: center; min-height: 44px; margin: 6px 0 10px; }
+  .msg { min-height: 22px; font-size: 13.5px; color: var(--mute); margin: 4px 0 8px; }
+  .msg.err { color: var(--red); font-weight: 600; }
+  .cancel { border: 1px solid var(--line); background: none; color: var(--mute); border-radius: 20px; padding: 7px 18px; font: inherit; font-size: 14px; cursor: pointer; }
+  .note { font-size: 12px; color: var(--mute); margin: 14px 0 0; }
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<main class="card">
+  <img class="logo" src="dog-192.png?v=face1" alt="">
+  <h1>생활일지 버디 연결</h1>
+  <p class="sub" id="who">Claude가 내 생활일지에 연결하려고 해요.</p>
+  <ul>
+    <li>오늘·날짜·기간별 일지 보기, 요약</li>
+    <li>지난 기록 찾기</li>
+    <li>일정 더하기·고치기·지우기 (수정 기록이 남고, 같이 쓰는 분께 알림이 가요)</li>
+  </ul>
+  <div id="gbtn"></div>
+  <div class="msg" id="msg">생활일지에 쓰는 Google 계정으로 로그인하면 연결돼요.</div>
+  <button class="cancel" id="cancel" type="button">연결 안 함</button>
+  <p class="note">연결은 Claude 설정 → 커넥터에서 언제든 끊을 수 있어요.</p>
+</main>
+<script>
+(() => {
+  // 서버 주소는 이 페이지에 고정해 둬요(주소창 값으로 바꿀 수 없게 — 로그인 증명이 다른 곳으로 가지 않도록)
+  const API = 'https://asia-northeast3-life-diary-1c3b8.cloudfunctions.net/diaryMcp';
+  const CLIENT_ID = '500724626014-2767hjbbl5fgd88skef9rdubqi4sr2l2.apps.googleusercontent.com';
+  const req = new URLSearchParams(location.search).get('req') || '';
+  const $ = (id) => document.getElementById(id);
+  const say = (t, err) => { $('msg').textContent = t; $('msg').classList.toggle('err', !!err); };
+  const call = async (op, body) => {
+    const r = await fetch(`${API}?op=${op}&req=${encodeURIComponent(req)}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ req, ...body }) } : {});
+    const x = await r.json().catch(() => ({})); if (!r.ok) throw new Error(x.error || ('오류 ' + r.status)); return x;
+  };
+  if (!req) { say('연결 요청이 없어요. Claude 설정 → 커넥터에서 연결을 눌러 주세요.', true); $('cancel').hidden = true; return; }
+  call('req').then((x) => { $('who').textContent = `${x.client || 'Claude'}가 내 생활일지에 연결하려고 해요.`; }).catch((e) => say(e.message, true));
+  $('cancel').onclick = async () => { try { const x = await call('deny'); location.replace(x.redirect); } catch (e) { say(e.message, true); } };
+  const ready = setInterval(() => {
+    if (!(window.google && google.accounts && google.accounts.id)) return; clearInterval(ready);
+    google.accounts.id.initialize({ client_id: CLIENT_ID, ux_mode: 'popup', use_fedcm_for_prompt: true, callback: async (r) => {
+      say('연결하는 중…');
+      try { const x = await call('complete', { credential: r.credential }); say('연결됐어요. Claude로 돌아가요…'); location.replace(x.redirect); }
+      catch (e) { say(e.message, true); }
+    } });
+    google.accounts.id.renderButton($('gbtn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ko' });
+  }, 100);
+})();
+</script>
+</body>
+</html>
