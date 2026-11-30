@@ -563,7 +563,7 @@ async function welcome(oldUser) {
 // ── 시험판 → 원래 주소 올리기 (제작자, 시험판에서만): 서버가 GitHub 작업을 시작시켜요
 if (IS_TEST && CREATOR) window.__testRelease = async (badge) => {
   if (!confirm('지금 시험판을 원래 일지에 업데이트할까요? 일지를 쓰는 모든 분에게 적용돼요.')) return;
-  const set = (t, c) => { badge.textContent = t; if (c) badge.style.background = c; };
+  const set = (t, c) => { badge.textContent = t; if (c) (badge.closest('#testBadge') || badge).style.background = c; }; // 색은 바깥 알약 전체에(글씨 뒤만 칠해지지 않게)
   set('업데이트하는 중… 서버에 부탁하는 중');
   try {
     const r = await addDoc(collection(fs, 'jobs'), { kind: 'release', by: U.uid, at: Date.now() });
