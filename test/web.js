@@ -783,6 +783,26 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wChrome'); }; tick();
 }, 6000);
 
+// ── 안드로이드에서 Chrome이 아닌 브라우저(삼성 인터넷·네이버·카카오톡 안 브라우저 등)로 연 분께 한 번: Chrome으로 열어 설치하라고 알려요
+//  (그런 브라우저로 설치한 앱은 알림이 안 뜨거나 아이콘이 안 바뀌어요. 아이폰은 사파리 '홈 화면에 추가'가 맞아서 여기서 빼요)
+{ const ua = navigator.userAgent;
+  const notChrome = /Android/.test(ua) && (!/Chrome\//.test(ua) || /SamsungBrowser|NAVER|KAKAOTALK|Whale|EdgA|OPR\/|Line\/|Instagram|FBAN|FB_IAB|DaumApps|; wv\)/.test(ua));
+  if (!standalone && notChrome) setTimeout(async () => {
+    const cref = doc(fs, `private/${U.uid}/web/chrome2`);
+    try { if ((await getDoc(cref)).exists()) return; } catch (e) { return; }
+    const home = new URL(window.__WEBJS ? '../' : './', location.href);
+    const intent = `intent://${home.host}${home.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(home.href)};end`;
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wChrome2" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지는 Chrome으로 설치해 주세요</h2>
+      <p class="note" style="font-size:14px;line-height:1.7">지금은 Chrome이 아닌 브라우저로 열었어요. 생활일지를 <b>Chrome으로 설치</b>해야 휴대폰 알림이 잘 오고, 새 아이콘 같은 바뀐 점도 저절로 들어가요. 휴대폰 기본 브라우저는 지금 그대로 두면 돼요(일지 내용은 그대로예요).</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.8">① 아래 <b>Chrome으로 열기</b>를 누르거나, Chrome에서 <b>${home.host}${home.pathname}</b> 열기<br>② 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>③ 홈 화면에 생긴 생활일지 아이콘으로 열고 Google 로그인</div>
+      <div class="actions"><button class="ghost" id="wChrome2Later">나중에</button><a class="go" id="wChrome2Go" href="${intent}" style="text-decoration:none;display:inline-flex;align-items:center">Chrome으로 열기</a></div></div></div>`);
+    const done = (keep) => { close('wChrome2'); if (keep) setDoc(cref, { at: Date.now() }).catch(() => {}); };
+    $('wChrome2Go').addEventListener('click', () => done(true)); $('wChrome2Later').addEventListener('click', () => done(false));
+    $('wChrome2').querySelector('.wclose').addEventListener('click', () => done(false));
+    const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wChrome2'); }; tick();
+  }, 6000);
+}
+
 // ── 저장 공간 '이 일지 몫': 서버가 무료 1GB를 일지 주인 수로 나눠 config/quota에 적어 둬요(메뉴의 저장 공간 막대가 이 값을 써요)
 onSnapshot(doc(fs, 'config', 'quota'), (s) => { const p = s.exists() ? +s.data().per || 0 : 0; if (p > 0) window.__QUOTA = p; }, () => {});
 
