@@ -803,6 +803,36 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   }, 6000);
 }
 
+// ── 브라우저(탭)로 쓰는 분께: 앱으로 설치해서 쓰기를 권해요 — 앱 설치가 우선이에요
+//  설치하면 아이콘으로 바로 열리고, 알림이 잘 오고(아이폰은 설치해야만 알림), 주소창 없이 넓게 써요.
+//  '나중에'는 하루 뒤 다시 물어요. 이 기기에서 설치를 마치면 더는 안 떠요. (처음 오신 분은 환영 창에 설치 안내가 있어서 그다음부터)
+{ const ua = navigator.userAgent, andr = /Android/.test(ua);
+  const otherAndr = andr && (!/Chrome\//.test(ua) || /SamsungBrowser|NAVER|KAKAOTALK|Whale|EdgA|OPR\/|Line\/|Instagram|FBAN|FB_IAB|DaumApps|; wv\)/.test(ua)); // 이분들은 'Chrome으로 열기' 안내가 따로 떠요
+  const iosNotSafari = isIOS && /CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK|Whale/.test(ua);
+  const pcOk = !isIOS && !andr && /Chrome\/|Edg\//.test(ua) && !/OPR\//.test(ua); // PC Chrome·Edge는 설치 가능
+  let bip = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); bip = e; const g = $('wInstGo'); if (g) g.hidden = false; });
+  addEventListener('appinstalled', () => { try { localStorage.setItem('diary.installed', '1'); } catch (er) {} if ($('wInst')) close('wInst'); });
+  let later = 0, done = false; try { later = +localStorage.getItem('diary.instLater') || 0; done = localStorage.getItem('diary.installed') === '1'; } catch (e) {}
+  if (!standalone && !IS_TEST && !otherAndr && !window.__FRESH && !done && Date.now() > later) setTimeout(async () => {
+    try { if (navigator.getInstalledRelatedApps && (await navigator.getInstalledRelatedApps()).length) return; } catch (e) {} // 이 기기에 이미 설치돼 있으면(Chrome이 알려 줄 때) 안 띄워요
+    const how = isIOS ? (iosNotSafari ? `① 이 일지 주소를 <b>Safari</b>로 열어요 (아이폰은 Safari로 설치해야 알림이 확실해요)<br>② 아래쪽 <b>공유 단추(□↑) → 홈 화면에 추가</b><br>③ 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`
+        : `① 아래쪽 <b>공유 단추(□↑)</b>를 눌러요<br>② <b>홈 화면에 추가</b> → 추가<br>③ 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`)
+      : andr ? `① 오른쪽 위 <b>⋮</b> → <b>설치 및 바로가기 만들기</b> → <b>설치</b><br>② 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`
+      : pcOk ? `<b>Chrome</b>: 주소창 오른쪽 <b>설치 아이콘</b>(모니터에 ↓) → 설치 (없으면 ⋮ → 전송, 저장 및 공유 → 페이지를 앱으로 설치)<br><b>Edge</b>: 주소창 오른쪽 <b>⊞ 아이콘</b> → 설치 (없으면 ⋯ → 앱 → 이 사이트를 앱으로 설치)`
+      : `이 브라우저는 앱 설치가 안 돼요. <b>Chrome</b>이나 <b>Edge</b>로 일지 주소(shgusdn56.github.io/diary)를 열어 설치해 주세요.`;
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wInst" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지를 앱으로 설치해 주세요</h2>
+      <p class="note" style="font-size:14px;line-height:1.7">지금은 브라우저로 열었어요. <b>앱으로 설치</b>하면 ${isIOS || andr ? '홈 화면' : '바탕화면·작업 표시줄'} 아이콘으로 바로 열리고, 주소창 없이 넓게 쓰고, <b>휴대폰 알림이 잘 와요</b>${isIOS ? '(아이폰은 설치해야만 알림이 와요)' : ''}. 일지 내용은 그대로예요.</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.8">${how}</div>
+      <p class="note" style="margin-top:6px">이미 설치했다면 브라우저 말고 <b>생활일지 앱 아이콘</b>으로 열어 주세요.</p>
+      <div class="actions"><button class="ghost" id="wInstLater">나중에</button><button class="go" id="wInstGo"${bip ? '' : ' hidden'}>지금 설치하기</button></div></div></div>`);
+    const shut = () => { close('wInst'); try { localStorage.setItem('diary.instLater', String(Date.now() + 864e5)); } catch (e) {} }; // 하루 뒤 다시
+    $('wInstLater').addEventListener('click', shut); $('wInst').querySelector('.wclose').addEventListener('click', shut);
+    $('wInstGo').addEventListener('click', async () => { if (!bip) return; bip.prompt(); try { const r = await bip.userChoice; if (r && r.outcome === 'accepted') { try { localStorage.setItem('diary.installed', '1'); } catch (e) {} close('wInst'); } } catch (e) {} bip = null; $('wInstGo').hidden = true; });
+    const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wInst'); }; tick();
+  }, 5000);
+}
+
 // ── 다시 설치해야만 바뀌는 업데이트 알림(자동): 앱 아이콘·앱 이름·열 때 보이는 색처럼 '설치하는 순간 기기에 박히는 것'이 바뀌면,
 //  스스로 새로 고쳐지지 않는 설치(아이폰 홈 화면 앱, Chrome이 아닌 브라우저로 설치한 안드로이드 앱)에 한 번 알려요.
 //  · 누가 따로 표시하지 않아도: 열 때마다 설치 정보(manifest)와 아이콘 그림을 직접 읽어, 이 설치가 처음 열렸을 때 적어 둔 것과 비교해요
