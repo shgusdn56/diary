@@ -803,6 +803,24 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   }, 6000);
 }
 
+// ── 아이폰 홈 화면 앱: 아이콘·앱 이름처럼 '지우고 다시 추가해야만' 바뀌는 게 바뀌었으면 알려 드려요
+//  HOME_V를 올리면(아이콘·이름·manifest를 바꿀 때) 아직 예전 설치로 쓰는 아이폰 분께 한 번 안내가 떠요.
+//  아이폰 홈 화면 앱은 설치마다 저장 공간이 따로라, 다시 추가하면 처음 연 판(HOME_V)이 새로 적혀서 더는 안 떠요.
+const HOME_V = 'face1', HOME_WHAT = '앱 아이콘이 새 몰리 얼굴로 바뀌었어요.';
+if (isIOS && standalone) setTimeout(() => {
+  let cur = null; try { cur = localStorage.getItem('diary.homev'); } catch (e) {}
+  if (!cur) { cur = window.__FRESH ? HOME_V : 'old'; try { localStorage.setItem('diary.homev', cur); } catch (e) {} } // 처음 여는 새 설치면 지금 판, 예전부터 쓰던 설치면 '예전 판'
+  if (cur === HOME_V) return;
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeV" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>홈 화면 앱을 다시 추가해 주세요</h2>
+    <p class="note" style="font-size:14px;line-height:1.7">${HOME_WHAT} 아이폰은 홈 화면에 추가한 앱의 아이콘을 저절로 바꾸지 않아서, <b>지우고 다시 추가</b>해야 새 모양이 돼요. 일지 내용은 서버에 있어서 그대로예요.</p>
+    <div class="aubox" style="font-size:13.5px;line-height:1.8">① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>앱 삭제</b>(홈 화면에서 제거)<br>② <b>Safari</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 아래쪽 <b>공유 단추 → 홈 화면에 추가</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기</div>
+    <div class="actions"><button class="ghost" id="wHomeVSkip">다시 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
+  const shut = (skip) => { close('wHomeV'); if (skip) try { localStorage.setItem('diary.homev', HOME_V); } catch (e) {} };
+  $('wHomeVSkip').addEventListener('click', () => shut(true)); $('wHomeVLater').addEventListener('click', () => shut(false));
+  $('wHomeV').querySelector('.wclose').addEventListener('click', () => shut(false));
+  const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wHomeV'); }; tick();
+}, 7000);
+
 // ── 저장 공간 '이 일지 몫': 서버가 무료 1GB를 일지 주인 수로 나눠 config/quota에 적어 둬요(메뉴의 저장 공간 막대가 이 값을 써요)
 onSnapshot(doc(fs, 'config', 'quota'), (s) => { const p = s.exists() ? +s.data().per || 0 : 0; if (p > 0) window.__QUOTA = p; }, () => {});
 
