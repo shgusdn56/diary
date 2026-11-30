@@ -986,7 +986,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
-  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기, '최근 접속 기록'을 누르면 7일 동안의 내역이 펼쳐져요. 일지 내용은 남지 않아요.</p>
+  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기, '최근 접속 기록'을 누르면 7일 동안 누가 언제 들어왔는지 펼쳐져요. 일지 내용은 남지 않아요.</p>
   <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
   $('wVlModal').querySelector('.wclose').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
@@ -999,7 +999,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     if (box.dataset.done) return; box.dataset.done = '1'; const body = box.querySelector('.wlb'); body.innerHTML = '<div class="wlr"><span>불러오는 중…</span></div>';
     try {
       const q = await getDocs(query(collection(fs, `vlog/${sid}/v`), orderBy('at', 'desc'), limit(80)));
-      body.innerHTML = q.docs.map((d) => d.data()).map((x) => `<div class="wlr"><b>${esc(x.name || x.email || '')}</b><span>${esc(when(x.at))} · ${esc(x.dev || (x.ua || '').replace(/^[^·]+· /, ''))}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>';
+      body.innerHTML = q.docs.map((d) => d.data()).map((x) => `<div class="wlr"><b>${esc(x.name || x.email || '')}</b><span>${esc(when(x.at))}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>';
     } catch (er) { body.innerHTML = `<div class="wlr"><span>불러오지 못했어요: ${esc(er.code || er.message)}</span></div>`; box.dataset.done = ''; }
   }
   async function openVl() {
