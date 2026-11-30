@@ -8,6 +8,7 @@
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onRequest } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -449,3 +450,6 @@ exports.adminReads = onMessagePublished({ topic: 'admin-reads', retry: false }, 
   const r = await adminReadAlert(entry); logger.info('adminReads', r);
 });
 global.__adminReadAlert = adminReadAlert; // 시험용(배포 대상 아님)
+
+// ── 생활일지 버디: Claude 앱 커스텀 커넥터(원격 MCP 서버) — 말로 일지 보기·찾기·더하기·고치기·지우기 (자세한 건 mcp.js)
+exports.diaryMcp = onRequest({ invoker: 'public', memory: '256MiB', timeoutSeconds: 60, concurrency: 20 }, require('./mcp')(db));
