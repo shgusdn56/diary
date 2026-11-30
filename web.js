@@ -691,7 +691,7 @@ if (W.as && AS_NAME[W.as]) {
 
 // ── 기능 설명서 창 맨 위: 사용설명서 PDF 받기 (사이트의 guide.pdf — 설명서를 고칠 때 GUIDE_V도 같이 올려요)
 {
-  const GUIDE_V = 'v14', nav = $('gdNav');
+  const GUIDE_V = 'v15', nav = $('gdNav');
   if (nav) {
     const url = new URL((window.__WEBJS ? '../' : './') + 'guide.pdf?v=' + GUIDE_V, location.href).href;
     const fname = `생활일지-사용설명서-${GUIDE_V}.pdf`;
@@ -782,6 +782,139 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   $('wChrome').querySelector('.wclose').addEventListener('click', () => done(false));
   const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wChrome'); }; tick();
 }, 6000);
+
+// ── 안드로이드에서 Chrome이 아닌 브라우저(삼성 인터넷·네이버·카카오톡 안 브라우저 등)로 연 분께 한 번: Chrome으로 열어 설치하라고 알려요
+//  (그런 브라우저로 설치한 앱은 알림이 안 뜨거나 아이콘이 안 바뀌어요. 아이폰은 사파리 '홈 화면에 추가'가 맞아서 여기서 빼요)
+{ const ua = navigator.userAgent;
+  const notChrome = /Android/.test(ua) && (!/Chrome\//.test(ua) || /SamsungBrowser|NAVER|KAKAOTALK|Whale|EdgA|OPR\/|Line\/|Instagram|FBAN|FB_IAB|DaumApps|; wv\)/.test(ua));
+  if (!standalone && notChrome) setTimeout(async () => {
+    const cref = doc(fs, `private/${U.uid}/web/chrome2`);
+    try { if ((await getDoc(cref)).exists()) return; } catch (e) { return; }
+    const home = new URL(window.__WEBJS ? '../' : './', location.href);
+    const intent = `intent://${home.host}${home.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(home.href)};end`;
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wChrome2" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지는 Chrome으로 설치해 주세요</h2>
+      <p class="note" style="font-size:14px;line-height:1.7">지금은 Chrome이 아닌 브라우저로 열었어요. 생활일지를 <b>Chrome으로 설치</b>해야 휴대폰 알림이 잘 오고, 새 아이콘 같은 바뀐 점도 저절로 들어가요. 휴대폰 기본 브라우저는 지금 그대로 두면 돼요(일지 내용은 그대로예요).</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.8">① 아래 <b>Chrome으로 열기</b>를 누르거나, Chrome에서 <b>${home.host}${home.pathname}</b> 열기<br>② 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>③ 홈 화면에 생긴 생활일지 아이콘으로 열고 Google 로그인</div>
+      <div class="actions"><button class="ghost" id="wChrome2Later">나중에</button><a class="go" id="wChrome2Go" href="${intent}" style="text-decoration:none;display:inline-flex;align-items:center">Chrome으로 열기</a></div></div></div>`);
+    const done = (keep) => { close('wChrome2'); if (keep) setDoc(cref, { at: Date.now() }).catch(() => {}); };
+    $('wChrome2Go').addEventListener('click', () => done(true)); $('wChrome2Later').addEventListener('click', () => done(false));
+    $('wChrome2').querySelector('.wclose').addEventListener('click', () => done(false));
+    const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wChrome2'); }; tick();
+  }, 6000);
+}
+
+// ── 브라우저(탭)로 쓰는 분께: 앱으로 설치해서 쓰기를 권해요 — 앱 설치가 우선이에요
+//  설치하면 아이콘으로 바로 열리고, 알림이 잘 오고(아이폰은 설치해야만 알림), 주소창 없이 넓게 써요.
+//  '나중에'는 하루 뒤 다시 물어요. 이 기기에서 설치를 마치면 더는 안 떠요. (처음 오신 분은 환영 창에 설치 안내가 있어서 그다음부터)
+{ const ua = navigator.userAgent, andr = /Android/.test(ua);
+  const otherAndr = andr && (!/Chrome\//.test(ua) || /SamsungBrowser|NAVER|KAKAOTALK|Whale|EdgA|OPR\/|Line\/|Instagram|FBAN|FB_IAB|DaumApps|; wv\)/.test(ua)); // 이분들은 'Chrome으로 열기' 안내가 따로 떠요
+  const iosNotSafari = isIOS && /CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK|Whale/.test(ua);
+  const pcOk = !isIOS && !andr && /Chrome\/|Edg\//.test(ua) && !/OPR\//.test(ua); // PC Chrome·Edge는 설치 가능
+  let bip = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); bip = e; const g = $('wInstGo'); if (g) g.hidden = false; });
+  addEventListener('appinstalled', () => { try { localStorage.setItem('diary.installed', '1'); } catch (er) {} if ($('wInst')) close('wInst'); });
+  let later = 0, done = false; try { later = +localStorage.getItem('diary.instLater') || 0; done = localStorage.getItem('diary.installed') === '1'; } catch (e) {}
+  if (!standalone && !IS_TEST && !otherAndr && !window.__FRESH && !done && Date.now() > later) setTimeout(async () => {
+    try { if (navigator.getInstalledRelatedApps && (await navigator.getInstalledRelatedApps()).length) return; } catch (e) {} // 이 기기에 이미 설치돼 있으면(Chrome이 알려 줄 때) 안 띄워요
+    const how = isIOS ? (iosNotSafari ? `① 이 일지 주소를 <b>Safari</b>로 열어요 (아이폰은 Safari로 설치해야 알림이 확실해요)<br>② 아래쪽 <b>공유 단추(□↑) → 홈 화면에 추가</b><br>③ 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`
+        : `① 아래쪽 <b>공유 단추(□↑)</b>를 눌러요<br>② <b>홈 화면에 추가</b> → 추가<br>③ 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`)
+      : andr ? `① 오른쪽 위 <b>⋮</b> → <b>설치 및 바로가기 만들기</b> → <b>설치</b><br>② 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`
+      : pcOk ? `<b>Chrome</b>: 주소창 오른쪽 <b>설치 아이콘</b>(모니터에 ↓) → 설치 (없으면 ⋮ → 전송, 저장 및 공유 → 페이지를 앱으로 설치)<br><b>Edge</b>: 주소창 오른쪽 <b>⊞ 아이콘</b> → 설치 (없으면 ⋯ → 앱 → 이 사이트를 앱으로 설치)`
+      : `이 브라우저는 앱 설치가 안 돼요. <b>Chrome</b>이나 <b>Edge</b>로 일지 주소(shgusdn56.github.io/diary)를 열어 설치해 주세요.`;
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wInst" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지를 앱으로 설치해 주세요</h2>
+      <p class="note" style="font-size:14px;line-height:1.7">지금은 브라우저로 열었어요. <b>앱으로 설치</b>하면 ${isIOS || andr ? '홈 화면' : '바탕화면·작업 표시줄'} 아이콘으로 바로 열리고, 주소창 없이 넓게 쓰고, <b>휴대폰 알림이 잘 와요</b>${isIOS ? '(아이폰은 설치해야만 알림이 와요)' : ''}. 일지 내용은 그대로예요.</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.8">${how}</div>
+      <p class="note" style="margin-top:6px">이미 설치했다면 브라우저 말고 <b>생활일지 앱 아이콘</b>으로 열어 주세요.</p>
+      <div class="actions"><button class="ghost" id="wInstLater">나중에</button><button class="go" id="wInstGo"${bip ? '' : ' hidden'}>지금 설치하기</button></div></div></div>`);
+    const shut = () => { close('wInst'); try { localStorage.setItem('diary.instLater', String(Date.now() + 864e5)); } catch (e) {} }; // 하루 뒤 다시
+    $('wInstLater').addEventListener('click', shut); $('wInst').querySelector('.wclose').addEventListener('click', shut);
+    $('wInstGo').addEventListener('click', async () => { if (!bip) return; bip.prompt(); try { const r = await bip.userChoice; if (r && r.outcome === 'accepted') { try { localStorage.setItem('diary.installed', '1'); } catch (e) {} close('wInst'); } } catch (e) {} bip = null; $('wInstGo').hidden = true; });
+    const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wInst'); }; tick();
+  }, 5000);
+}
+
+// ── 다시 설치해야만 바뀌는 업데이트 알림(자동): 앱 아이콘·앱 이름·열 때 보이는 색처럼 '설치하는 순간 기기에 박히는 것'이 바뀌면,
+//  스스로 새로 고쳐지지 않는 설치(아이폰 홈 화면 앱, Chrome이 아닌 브라우저로 설치한 안드로이드 앱)에 한 번 알려요.
+//  · 누가 따로 표시하지 않아도: 열 때마다 설치 정보(manifest)와 아이콘 그림을 직접 읽어, 이 설치가 처음 열렸을 때 적어 둔 것과 비교해요
+//  · Chrome으로 설치한 앱(안드로이드·PC)은 Chrome이 저절로 바꿔 줘서 안 띄워요 · 브라우저 탭으로 쓰는 분도 해당 없어요
+//  · 다시 설치하면 그 설치는 저장 공간이 새로 시작돼서, 처음 연 그때 모습이 다시 적히고 더는 안 떠요
+//  · 제작자는 메뉴 → (관리자) '재설치 안내 점검'에서 지금 설치 정보·이 기기 상태·창 미리보기를 볼 수 있어요
+{ const ua = navigator.userAgent;
+  const chromeApp = /Android/.test(ua) && /Chrome\//.test(ua) && !/SamsungBrowser|NAVER|KAKAOTALK|Whale|EdgA|OPR\/|; wv\)/.test(ua);
+  const samsungApp = /SamsungBrowser/.test(ua); // 삼성 인터넷 앱은 위 'Chrome으로 다시 설치' 안내가 따로 떠요
+  const stuck = standalone && (isIOS || (/Android/.test(ua) && !chromeApp && !samsungApp));
+  const devKind = () => !standalone ? '브라우저 탭으로 열었어요 → 설치한 게 없어 안내 대상이 아니에요'
+    : isIOS ? '아이폰 홈 화면 앱 → 다시 설치해야 바뀌어서 안내 대상이에요'
+    : samsungApp ? "삼성 인터넷으로 설치한 앱 → 'Chrome으로 다시 설치' 안내가 따로 떠요"
+    : chromeApp || !/Android/.test(ua) ? 'Chrome(·Edge)으로 설치한 앱 → 브라우저가 저절로 바꿔 줘서 안내 대상이 아니에요'
+    : '다른 브라우저로 설치한 안드로이드 앱 → 안내 대상이에요';
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+  const homeSnap = async () => { // 지금 서버에 있는 '설치 정보' 모습
+    const ml = document.querySelector('link[rel="manifest"]'), al = document.querySelector('link[rel="apple-touch-icon"]');
+    const mf = await (await fetch(ml.href, { cache: 'no-cache' })).json();
+    const icons = [al && al.href, ...(mf.icons || []).filter((x) => !x.purpose || /any/.test(x.purpose)).slice(0, 1).map((x) => new URL(x.src, ml.href).href)].filter(Boolean);
+    const bufs = await Promise.all(icons.map(async (u) => new Uint8Array(await (await fetch(u.split('?')[0], { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('icon'); return r; })).arrayBuffer())));
+    const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0)); let o = 0; bufs.forEach((b) => { all.set(b, o); o += b.length; });
+    return { name: mf.short_name || mf.name || '', color: `${mf.theme_color || ''}/${mf.background_color || ''}`, icon: hex(await crypto.subtle.digest('SHA-256', all)), img: icons[0] || '' };
+  };
+  const readOld = () => { try { return JSON.parse(localStorage.getItem('diary.home2') || 'null'); } catch (e) { return null; } };
+  const diffOf = (old, snap) => old ? [old.icon !== snap.icon && '앱 아이콘 그림', old.name !== snap.name && `앱 이름('${snap.name}')`, old.color !== snap.color && '앱을 열 때 보이는 색'].filter(Boolean) : ['앱 아이콘 그림'];
+  // 안내 창(실제·미리보기 같은 모양). onSkip이 없으면 미리보기라 아무것도 저장하지 않아요
+  const homeModal = (what, ios, onSkip) => {
+    const old = $('wHomeV'); if (old) old.remove();
+    const steps = ios
+      ? `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>앱 삭제</b>(홈 화면에서 제거)<br>② <b>Safari</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 아래쪽 <b>공유 단추 → 홈 화면에 추가</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`
+      : `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`;
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeV" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>앱을 다시 설치해 주세요</h2>
+      ${onSkip ? '' : `<p class="note" style="color:#e8710a;font-weight:700">미리보기예요 (${ios ? '아이폰' : '안드로이드'}) — 눌러도 아무것도 저장되지 않아요</p>`}
+      <p class="note" style="font-size:14px;line-height:1.7">이번 업데이트로 <b>${what.join(', ')}</b>이(가) 바뀌었어요. 이건 휴대폰에 설치하는 순간 정해지는 거라, 지금 설치된 앱은 저절로 안 바뀌고 <b>지우고 다시 설치</b>해야 새 모습이 돼요. 일지 내용은 서버에 있어서 그대로예요.</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.8">${steps}</div>
+      <div class="actions"><button class="ghost" id="wHomeVSkip">다시 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
+    const shut = (skip) => { close('wHomeV'); if (skip && onSkip) onSkip(); };
+    $('wHomeVSkip').addEventListener('click', () => shut(true)); $('wHomeVLater').addEventListener('click', () => shut(false));
+    $('wHomeV').querySelector('.wclose').addEventListener('click', () => shut(false));
+  };
+  if (stuck && window.crypto && crypto.subtle) setTimeout(async () => {
+    let snap = null; try { snap = await homeSnap(); } catch (e) { return; } // 인터넷이 안 되면 다음에
+    const save = () => { try { localStorage.setItem('diary.home2', JSON.stringify(snap)); } catch (e) {} };
+    const old = readOld();
+    if (!old) {
+      let leg = null; try { leg = localStorage.getItem('diary.homev'); } catch (e) {}
+      if (window.__FRESH || leg === 'face1') { save(); return; } // 이번에 새로 설치했거나, 이미 새 아이콘으로 설치한 분
+    }
+    if (old && old.name === snap.name && old.color === snap.color && old.icon === snap.icon) return;
+    homeModal(diffOf(old, snap), isIOS, save);
+    const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on:not(#wHomeV)')) { setTimeout(tick, 1500); return; } open('wHomeV'); }; tick();
+  }, 7000);
+
+  // ── 관리자(노현우님 전용) 메뉴: '재설치 안내 점검' — 지금 설치 정보, 이 기기 상태, 안내 창 미리보기
+  if (CREATOR) {
+    const acct = $('wAcct');
+    if (acct) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wHomeBtn" type="button"><span>재설치 안내 점검</span>${crTag()}<span class="chev">›</span></button>`);
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeAdm" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>재설치 안내 점검 ${crTag()}</h2>
+      <p class="note">앱 아이콘 그림·앱 이름·열 때 색처럼 <b>설치할 때 기기에 박히는 것</b>이 바뀌면, 저절로 안 바뀌는 설치(아이폰 홈 화면 앱, Chrome이 아닌 브라우저로 설치한 안드로이드 앱)에 '앱을 다시 설치해 주세요' 창이 한 번 떠요. 따로 표시할 건 없어요 — 일지가 열릴 때마다 아래 '지금 설치 정보'를 그 기기가 처음 설치됐을 때 모습과 비교해 스스로 알아채요. Chrome으로 설치한 앱은 Chrome이 저절로 바꿔 줘서 안 떠요.</p>
+      <div class="aubox"><div class="auh"><b>지금 설치 정보 (서버)</b></div><div id="wHomeNow" style="font-size:13.5px;line-height:1.8">불러오는 중…</div></div>
+      <div class="aubox"><div class="auh"><b>이 기기</b></div><div id="wHomeDev" style="font-size:13.5px;line-height:1.8"></div></div>
+      <div class="aubox"><div class="auh"><b>안내 창 미리보기</b></div><p class="note" style="margin:2px 0 8px">사용자에게 뜨는 창을 그대로 보여 줘요(눌러도 저장되지 않아요).</p>
+        <div class="actions" style="justify-content:flex-start;margin:0;flex-wrap:wrap"><button type="button" class="ghost" id="wHomePvI">아이폰 창</button><button type="button" class="ghost" id="wHomePvA">안드로이드 창</button></div></div>
+      <div class="actions"><button class="ghost" id="wHomeAdmNo">닫기</button></div></div></div>`);
+    const fill = async () => {
+      $('wHomeDev').innerHTML = '';
+      let snap = null; try { snap = await homeSnap(); } catch (e) { $('wHomeNow').textContent = '설치 정보를 읽지 못했어요(인터넷 연결 확인).'; }
+      if (snap) {
+        const [tc, bc] = snap.color.split('/'), sw = (c) => `<span style="display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #ccd;vertical-align:-2px;background:${c || 'transparent'}"></span> ${c || '없음'}`;
+        $('wHomeNow').innerHTML = `<div style="display:flex;gap:12px;align-items:center"><img src="${snap.img}" alt="" style="width:56px;height:56px;border-radius:14px;border:1px solid #e3e7ee"><div>앱 이름: <b>${snap.name}</b><br>머리 색 ${sw(tc)} · 바탕색 ${sw(bc)}<br><span style="color:#6b7385;font-size:12px">아이콘 지문 ${snap.icon}</span></div></div>`;
+      }
+      const old = readOld();
+      const st = !stuck ? '' : !old ? '<br>적어 둔 설치 모습이 아직 없어요(곧 적혀요).' : !snap ? '' : diffOf(old, snap).length && (old.icon !== snap.icon || old.name !== snap.name || old.color !== snap.color) ? `<br><b style="color:#d93025">이 기기 설치가 예전 모습이에요 → 안내 창이 떠요</b> (바뀐 것: ${diffOf(old, snap).join(', ')})` : '<br><b style="color:#188038">이 기기 설치가 지금 모습과 같아요 → 안내 안 떠요</b>';
+      $('wHomeDev').innerHTML = devKind() + st;
+    };
+    if ($('wHomeBtn')) $('wHomeBtn').addEventListener('click', () => { closeMenu(); open('wHomeAdm'); fill(); });
+    $('wHomeAdmNo').addEventListener('click', () => close('wHomeAdm')); $('wHomeAdm').querySelector('.wclose').addEventListener('click', () => close('wHomeAdm'));
+    const pv = (ios) => { homeModal(['앱 아이콘 그림'], ios, null); open('wHomeV'); };
+    $('wHomePvI').addEventListener('click', () => pv(true)); $('wHomePvA').addEventListener('click', () => pv(false));
+  }
+}
 
 // ── 저장 공간 '이 일지 몫': 서버가 무료 1GB를 일지 주인 수로 나눠 config/quota에 적어 둬요(메뉴의 저장 공간 막대가 이 값을 써요)
 onSnapshot(doc(fs, 'config', 'quota'), (s) => { const p = s.exists() ? +s.data().per || 0 : 0; if (p > 0) window.__QUOTA = p; }, () => {});
