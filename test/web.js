@@ -803,23 +803,47 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   }, 6000);
 }
 
-// ── 아이폰 홈 화면 앱: 아이콘·앱 이름처럼 '지우고 다시 추가해야만' 바뀌는 게 바뀌었으면 알려 드려요
-//  HOME_V를 올리면(아이콘·이름·manifest를 바꿀 때) 아직 예전 설치로 쓰는 아이폰 분께 한 번 안내가 떠요.
-//  아이폰 홈 화면 앱은 설치마다 저장 공간이 따로라, 다시 추가하면 처음 연 판(HOME_V)이 새로 적혀서 더는 안 떠요.
-const HOME_V = 'face1', HOME_WHAT = '앱 아이콘이 새 몰리 얼굴로 바뀌었어요.';
-if (isIOS && standalone) setTimeout(() => {
-  let cur = null; try { cur = localStorage.getItem('diary.homev'); } catch (e) {}
-  if (!cur) { cur = window.__FRESH ? HOME_V : 'old'; try { localStorage.setItem('diary.homev', cur); } catch (e) {} } // 처음 여는 새 설치면 지금 판, 예전부터 쓰던 설치면 '예전 판'
-  if (cur === HOME_V) return;
-  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeV" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>홈 화면 앱을 다시 추가해 주세요</h2>
-    <p class="note" style="font-size:14px;line-height:1.7">${HOME_WHAT} 아이폰은 홈 화면에 추가한 앱의 아이콘을 저절로 바꾸지 않아서, <b>지우고 다시 추가</b>해야 새 모양이 돼요. 일지 내용은 서버에 있어서 그대로예요.</p>
-    <div class="aubox" style="font-size:13.5px;line-height:1.8">① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>앱 삭제</b>(홈 화면에서 제거)<br>② <b>Safari</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 아래쪽 <b>공유 단추 → 홈 화면에 추가</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기</div>
-    <div class="actions"><button class="ghost" id="wHomeVSkip">다시 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
-  const shut = (skip) => { close('wHomeV'); if (skip) try { localStorage.setItem('diary.homev', HOME_V); } catch (e) {} };
-  $('wHomeVSkip').addEventListener('click', () => shut(true)); $('wHomeVLater').addEventListener('click', () => shut(false));
-  $('wHomeV').querySelector('.wclose').addEventListener('click', () => shut(false));
-  const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wHomeV'); }; tick();
-}, 7000);
+// ── 다시 설치해야만 바뀌는 업데이트 알림(자동): 앱 아이콘·앱 이름·열 때 보이는 색처럼 '설치하는 순간 기기에 박히는 것'이 바뀌면,
+//  스스로 새로 고쳐지지 않는 설치(아이폰 홈 화면 앱, Chrome이 아닌 브라우저로 설치한 안드로이드 앱)에 한 번 알려요.
+//  · 누가 따로 표시하지 않아도: 열 때마다 설치 정보(manifest)와 아이콘 그림을 직접 읽어, 이 설치가 처음 열렸을 때 적어 둔 것과 비교해요
+//  · Chrome으로 설치한 앱(안드로이드·PC)은 Chrome이 저절로 바꿔 줘서 안 띄워요 · 브라우저 탭으로 쓰는 분도 해당 없어요
+//  · 다시 설치하면 그 설치는 저장 공간이 새로 시작돼서, 처음 연 그때 모습이 다시 적히고 더는 안 떠요
+{ const ua = navigator.userAgent;
+  const chromeApp = /Android/.test(ua) && /Chrome\//.test(ua) && !/SamsungBrowser|NAVER|KAKAOTALK|Whale|EdgA|OPR\/|; wv\)/.test(ua);
+  const samsungApp = /SamsungBrowser/.test(ua); // 삼성 인터넷 앱은 위 'Chrome으로 다시 설치' 안내가 따로 떠요
+  const stuck = standalone && (isIOS || (/Android/.test(ua) && !chromeApp && !samsungApp));
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+  const homeSnap = async () => { // 지금 서버에 있는 '설치 정보' 모습
+    const ml = document.querySelector('link[rel="manifest"]'), al = document.querySelector('link[rel="apple-touch-icon"]');
+    const mf = await (await fetch(ml.href, { cache: 'no-cache' })).json();
+    const icons = [al && al.href, ...(mf.icons || []).filter((x) => !x.purpose || /any/.test(x.purpose)).slice(0, 1).map((x) => new URL(x.src, ml.href).href)].filter(Boolean);
+    const bufs = await Promise.all(icons.map(async (u) => new Uint8Array(await (await fetch(u.split('?')[0], { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('icon'); return r; })).arrayBuffer())));
+    const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0)); let o = 0; bufs.forEach((b) => { all.set(b, o); o += b.length; });
+    return { name: mf.short_name || mf.name || '', color: `${mf.theme_color || ''}/${mf.background_color || ''}`, icon: hex(await crypto.subtle.digest('SHA-256', all)) };
+  };
+  if (stuck && window.crypto && crypto.subtle) setTimeout(async () => {
+    let snap = null; try { snap = await homeSnap(); } catch (e) { return; } // 인터넷이 안 되면 다음에
+    const save = () => { try { localStorage.setItem('diary.home2', JSON.stringify(snap)); } catch (e) {} };
+    let old = null; try { old = JSON.parse(localStorage.getItem('diary.home2') || 'null'); } catch (e) {}
+    if (!old) {
+      let leg = null; try { leg = localStorage.getItem('diary.homev'); } catch (e) {}
+      if (window.__FRESH || leg === 'face1') { save(); return; } // 이번에 새로 설치했거나, 이미 새 아이콘으로 설치한 분
+    }
+    if (old && old.name === snap.name && old.color === snap.color && old.icon === snap.icon) return;
+    const what = old ? [old.icon !== snap.icon && '앱 아이콘 그림', old.name !== snap.name && `앱 이름('${snap.name}')`, old.color !== snap.color && '앱을 열 때 보이는 색'].filter(Boolean) : ['앱 아이콘 그림'];
+    const steps = isIOS
+      ? `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>앱 삭제</b>(홈 화면에서 제거)<br>② <b>Safari</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 아래쪽 <b>공유 단추 → 홈 화면에 추가</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`
+      : `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`;
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeV" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>앱을 다시 설치해 주세요</h2>
+      <p class="note" style="font-size:14px;line-height:1.7">이번 업데이트로 <b>${what.join(', ')}</b>이(가) 바뀌었어요. 이건 휴대폰에 설치하는 순간 정해지는 거라, 지금 설치된 앱은 저절로 안 바뀌고 <b>지우고 다시 설치</b>해야 새 모습이 돼요. 일지 내용은 서버에 있어서 그대로예요.</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.8">${steps}</div>
+      <div class="actions"><button class="ghost" id="wHomeVSkip">다시 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
+    const shut = (skip) => { close('wHomeV'); if (skip) save(); };
+    $('wHomeVSkip').addEventListener('click', () => shut(true)); $('wHomeVLater').addEventListener('click', () => shut(false));
+    $('wHomeV').querySelector('.wclose').addEventListener('click', () => shut(false));
+    const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on')) { setTimeout(tick, 1500); return; } open('wHomeV'); }; tick();
+  }, 7000);
+}
 
 // ── 저장 공간 '이 일지 몫': 서버가 무료 1GB를 일지 주인 수로 나눠 config/quota에 적어 둬요(메뉴의 저장 공간 막대가 이 값을 써요)
 onSnapshot(doc(fs, 'config', 'quota'), (s) => { const p = s.exists() ? +s.data().per || 0 : 0; if (p > 0) window.__QUOTA = p; }, () => {});
