@@ -89,7 +89,7 @@ exports.dayAlert = onDocumentWritten('spaces/{sid}/days/{date}', async (ev) => {
   for (const n of ns.docs) {
     if (n.id === after.updatedBy) continue;
     if (!(await isMember(sid, n.id, sp.data()))) continue;
-    try { await pushTo(n.id, { title: `[${jn}] 수정 알림`, body: body.slice(0, 600), url: lnk(sid), tag: `day-${sid}-${date}` }); } catch (e) { logger.error('dayAlert', e); }
+    try { await pushTo(n.id, { title: `[${jn}] 수정 알림`, body: body.slice(0, 600), url: `${lnk(sid)}&j=life&d=${date}`, tag: `day-${sid}-${date}` }); } catch (e) { logger.error('dayAlert', e); }
   }
 });
 
@@ -109,7 +109,7 @@ exports.photoAlert = onDocumentCreated('spaces/{sid}/photos/{pid}', async (ev) =
   const jn = await journalName(sid), ns = await db.collection(`spaces/${sid}/notify`).where('on', '==', true).get();
   for (const d of ns.docs) {
     if (d.id === p.by || !(await isMember(sid, d.id, sp.data()))) continue;
-    try { await pushTo(d.id, { title: `[${jn}] 사진 알림`, body: `${who} · ${md(p.date)}\n사진 ${n}장을 올렸어요`, url: lnk(sid), tag: `photo-${sid}-${p.date}` }); } catch (e) { logger.error('photoAlert', e); }
+    try { await pushTo(d.id, { title: `[${jn}] 사진 알림`, body: `${who} · ${md(p.date)}\n사진 ${n}장을 올렸어요`, url: `${lnk(sid)}&j=life&d=${p.date}`, tag: `photo-${sid}-${p.date}` }); } catch (e) { logger.error('photoAlert', e); }
   }
 });
 
