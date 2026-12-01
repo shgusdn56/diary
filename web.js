@@ -859,7 +859,7 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   };
   const readOld = () => { try { return JSON.parse(localStorage.getItem('diary.home2') || 'null'); } catch (e) { return null; } };
   const diffOf = (old, snap) => old ? [old.icon !== snap.icon && '앱 아이콘 그림', old.name !== snap.name && `앱 이름('${snap.name}')`, old.color !== snap.color && '앱을 열 때 보이는 색'].filter(Boolean) : ['앱 아이콘 그림'];
-  // 안내 창(실제·미리보기 같은 모양). onSkip이 없으면 미리보기라 아무것도 저장하지 않아요
+  // 안내 창(실제·미리보기 같은 모양). onSkip이 없으면 미리보기라 아무것도 저장하지 않아요. '오늘 하루 묻지 않기'는 오늘 자정(한국 시각)까지만 쉬어요 — 다시 설치할 때까지 날마다 한 번씩 물어요
   const homeModal = (what, ios, onSkip) => {
     const old = $('wHomeV'); if (old) old.remove();
     const steps = ios
@@ -869,9 +869,9 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
       ${onSkip ? '' : `<p class="note" style="color:#e8710a;font-weight:700">미리보기예요 (${ios ? '아이폰' : '안드로이드'}) — 눌러도 아무것도 저장되지 않아요</p>`}
       <p class="note" style="font-size:14px;line-height:1.7">이번 업데이트로 <b>${what.join(', ')}</b>이(가) 바뀌었어요. 이건 휴대폰에 설치하는 순간 정해지는 거라, 지금 설치된 앱은 저절로 안 바뀌고 <b>지우고 다시 설치</b>해야 새 모습이 돼요. 일지 내용은 서버에 있어서 그대로예요.</p>
       <div class="aubox" style="font-size:13.5px;line-height:1.8">${steps}</div>
-      <div class="actions"><button class="ghost" id="wHomeVSkip">다시 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
+      <div class="actions"><button class="ghost" id="wHomeVSkip">오늘 하루 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
     const shut = (skip) => { close('wHomeV'); if (skip && onSkip) onSkip(); };
-    $('wHomeVSkip').addEventListener('click', () => shut(true)); $('wHomeVLater').addEventListener('click', () => shut(false));
+    $('wHomeVSkip').addEventListener('click', () => shut(true)); // 오늘 하루 쉬기 $('wHomeVLater').addEventListener('click', () => shut(false));
     $('wHomeV').querySelector('.wclose').addEventListener('click', () => shut(false));
   };
   if (stuck && window.crypto && crypto.subtle) setTimeout(async () => {
@@ -883,7 +883,10 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
       if (window.__FRESH || leg === 'face1') { save(); return; } // 이번에 새로 설치했거나, 이미 새 아이콘으로 설치한 분
     }
     if (old && old.name === snap.name && old.color === snap.color && old.icon === snap.icon) return;
-    homeModal(diffOf(old, snap), isIOS, save);
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+    let rest = ''; try { rest = localStorage.getItem('diary.homeRest') || ''; } catch (e) {}
+    if (rest === today) return; // '오늘 하루 묻지 않기'를 누른 날
+    homeModal(diffOf(old, snap), isIOS, () => { try { localStorage.setItem('diary.homeRest', today); } catch (e) {} });
     const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on:not(#wHomeV)')) { setTimeout(tick, 1500); return; } open('wHomeV'); }; tick();
   }, 7000);
 
