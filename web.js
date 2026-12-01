@@ -1070,11 +1070,13 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 })();
 
 // 앱 아이콘의 숫자 뱃지: 휴대폰은 알림 창에 남아 있는 이 앱 알림 수를 아이콘에 달아요.
-// 일지를 열었으면(화면에 보이면) 이미 본 것이니, 알림 창에 남은 일지 알림을 지워 뱃지도 같이 없애요.
+// 일지 화면이 종 알림(안 본 수정 알림)에 맞춰 직접 정리해요. 옛 화면일 때만 열면 모두 지워요.
 (() => {
   if (!('serviceWorker' in navigator)) return;
   const clear = async () => {
     if (document.hidden) return;
+    // 새 일지 화면은 '종 알림 중 안 본 수정 알림'에 맞춰 직접 뱃지를 맞춰요(app.html의 syncAppBadge)
+    if (typeof window.__appBadgeSync === 'function') { window.__appBadgeSync(); return; }
     try {
       const reg = await navigator.serviceWorker.getRegistration(new URL(window.__WEBJS ? '../' : './', location.href).href);
       if (reg && reg.getNotifications) (await reg.getNotifications()).forEach((n) => n.close());
