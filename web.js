@@ -660,12 +660,26 @@ if (CREATOR) {
 if (CREATOR) {
   const acct = $('wAcct');
   if (acct) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wSwBtn" type="button"><span>${IS_TEST ? '원래 일지로 가기' : '시험판으로 가기'}</span>${crTag()}<span class="chev">›</span></button>`);
-  if ($('wSwBtn')) $('wSwBtn').addEventListener('click', () => {
+  const go = () => {
     closeMenu();
     const u = new URL(location.href), base = u.pathname.replace(/test\/?(index\.html)?$/, '');
     u.pathname = IS_TEST ? base : base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'test/';
     u.searchParams.delete('welcome'); location.replace(u.href); // 바꿔치기: 뒤로가기를 눌러도 방금 있던 판(시험판↔원래)으로 되돌아가지 않게
-  });
+  };
+  if ($('wSwBtn')) $('wSwBtn').addEventListener('click', go);
+  // 위쪽 단추 줄(달력 ↔ 메뉴 사이)에도 같은 단추: 원래 일지에선 주황(시험판으로), 시험판에선 초록(원래로)
+  const mb = $('menuBtn'), wrap = mb && mb.closest('.menuwrap');
+  if (wrap) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ib wswib' + (IS_TEST ? ' back' : ''); b.id = 'wSwIb';
+    b.title = (IS_TEST ? '원래 일지로 가기' : '시험판으로 가기') + ' (노현우님 전용)'; b.setAttribute('aria-label', b.title);
+    b.innerHTML = IS_TEST
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>';
+    b.addEventListener('click', go); wrap.before(b);
+    const st = document.createElement('style');
+    st.textContent = '.ib.wswib { color: #e8710a !important; border-color: #f5c08a !important; background: #fff4e8 !important; } .ib.wswib.back { color: #188038 !important; border-color: #9fd4ae !important; background: #e9f6ec !important; } html.dark .ib.wswib { background: #3a2a18 !important; } html.dark .ib.wswib.back { background: #16301e !important; }';
+    document.head.appendChild(st);
+  }
 }
 
 // ── 권한별 화면 점검 (제작자 전용): 공유자·서식 받은 소유자에게 메뉴·화면이 어떻게 보이는지 이 탭에서만 바꿔 봐요
@@ -989,7 +1003,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
-  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기·버전과 7일 동안의 접속 내역이 나와요. 일지 내용은 남지 않아요.</p>
+  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기·버전과 7일 동안 언제 어떻게 들어왔는지가 나와요. 일지 내용은 남지 않아요.</p>
   <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
   $('wVlModal').querySelector('.wclose').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
@@ -1009,7 +1023,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
       if (!logCache.has(sid)) logCache.set(sid, getDocs(query(collection(fs, `vlog/${sid}/v`), orderBy('at', 'desc'), limit(300))).then((q) => q.docs.map((d) => d.data())));
       const rows = (await logCache.get(sid)).filter((x) => x.by === uid);
       const main = rows[0] && rows[0].dev; // 기종은 위에 있으니, 다른 기기로 들어온 줄에만 붙여요
-      box.innerHTML = '<div class="wlh">접속 내역 (7일)</div>' + (rows.map((x) => `<div class="wlr"><b>${esc(when(x.at))}</b><span>${x.dev && x.dev !== main ? esc(x.dev) + ' · ' : ''}${how(x.ua) || '브라우저'} · ${ver(x.b)}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>');
+      box.innerHTML = '<div class="wlh">접속 내역 (7일)</div>' + (rows.map((x) => `<div class="wlr"><b>${esc(when(x.at))}</b><span>${x.dev && x.dev !== main ? esc(x.dev) + ' · ' : ''}${how(x.ua) || '브라우저'}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>');
     } catch (er) { logCache.delete(sid); box.innerHTML = `<div class="wlr"><span>불러오지 못했어요: ${esc(er.code || er.message)}</span></div>`; box.dataset.done = ''; }
   }
   async function openVl() {
