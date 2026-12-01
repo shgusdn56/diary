@@ -867,7 +867,7 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
       : `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeV" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>앱을 다시 설치해 주세요</h2>
       ${onSkip ? '' : `<p class="note" style="color:#e8710a;font-weight:700">미리보기예요 (${ios ? '아이폰' : '안드로이드'}) — 눌러도 아무것도 저장되지 않아요</p>`}
-      <p class="note" style="font-size:14px;line-height:1.7">이번 업데이트로 <b>${what.join(', ')}</b>이(가) 바뀌었어요. 이건 휴대폰에 설치하는 순간 정해지는 거라, 지금 설치된 앱은 저절로 안 바뀌고 <b>지우고 다시 설치</b>해야 새 모습이 돼요. 일지 내용은 서버에 있어서 그대로예요.</p>
+      <p class="note" style="font-size:14px;line-height:1.7">생활일지가 업데이트되면서 <b>앱을 한 번 다시 설치해야 최신 상태로</b> 쓸 수 있어요. 지금 설치된 앱은 저절로 바뀌지 않는 부분이 있어서예요. 지우고 다시 설치해도 <b>일지 내용은 그대로</b>예요.</p>
       <div class="aubox" style="font-size:13.5px;line-height:1.8">${steps}</div>
       <div class="actions"><button class="ghost" id="wHomeVSkip">오늘 하루 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
     const shut = (skip) => { close('wHomeV'); if (skip && onSkip) onSkip(); };
