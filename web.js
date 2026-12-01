@@ -660,12 +660,26 @@ if (CREATOR) {
 if (CREATOR) {
   const acct = $('wAcct');
   if (acct) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wSwBtn" type="button"><span>${IS_TEST ? '원래 일지로 가기' : '시험판으로 가기'}</span>${crTag()}<span class="chev">›</span></button>`);
-  if ($('wSwBtn')) $('wSwBtn').addEventListener('click', () => {
+  const go = () => {
     closeMenu();
     const u = new URL(location.href), base = u.pathname.replace(/test\/?(index\.html)?$/, '');
     u.pathname = IS_TEST ? base : base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'test/';
     u.searchParams.delete('welcome'); location.replace(u.href); // 바꿔치기: 뒤로가기를 눌러도 방금 있던 판(시험판↔원래)으로 되돌아가지 않게
-  });
+  };
+  if ($('wSwBtn')) $('wSwBtn').addEventListener('click', go);
+  // 위쪽 단추 줄(달력 ↔ 메뉴 사이)에도 같은 단추: 원래 일지에선 주황(시험판으로), 시험판에선 초록(원래로)
+  const mb = $('menuBtn'), wrap = mb && mb.closest('.menuwrap');
+  if (wrap) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ib wswib' + (IS_TEST ? ' back' : ''); b.id = 'wSwIb';
+    b.title = (IS_TEST ? '원래 일지로 가기' : '시험판으로 가기') + ' (노현우님 전용)'; b.setAttribute('aria-label', b.title);
+    b.innerHTML = IS_TEST
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>';
+    b.addEventListener('click', go); wrap.before(b);
+    const st = document.createElement('style');
+    st.textContent = '.ib.wswib { color: #e8710a !important; border-color: #f5c08a !important; background: #fff4e8 !important; } .ib.wswib.back { color: #188038 !important; border-color: #9fd4ae !important; background: #e9f6ec !important; } html.dark .ib.wswib { background: #3a2a18 !important; } html.dark .ib.wswib.back { background: #16301e !important; }';
+    document.head.appendChild(st);
+  }
 }
 
 // ── 권한별 화면 점검 (제작자 전용): 공유자·서식 받은 소유자에게 메뉴·화면이 어떻게 보이는지 이 탭에서만 바꿔 봐요
@@ -859,7 +873,7 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   };
   const readOld = () => { try { return JSON.parse(localStorage.getItem('diary.home2') || 'null'); } catch (e) { return null; } };
   const diffOf = (old, snap) => old ? [old.icon !== snap.icon && '앱 아이콘 그림', old.name !== snap.name && `앱 이름('${snap.name}')`, old.color !== snap.color && '앱을 열 때 보이는 색'].filter(Boolean) : ['앱 아이콘 그림'];
-  // 안내 창(실제·미리보기 같은 모양). onSkip이 없으면 미리보기라 아무것도 저장하지 않아요
+  // 안내 창(실제·미리보기 같은 모양). onSkip이 없으면 미리보기라 아무것도 저장하지 않아요. '오늘 하루 묻지 않기'는 오늘 자정(한국 시각)까지만 쉬어요 — 다시 설치할 때까지 날마다 한 번씩 물어요
   const homeModal = (what, ios, onSkip) => {
     const old = $('wHomeV'); if (old) old.remove();
     const steps = ios
@@ -867,11 +881,11 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
       : `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeV" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>앱을 다시 설치해 주세요</h2>
       ${onSkip ? '' : `<p class="note" style="color:#e8710a;font-weight:700">미리보기예요 (${ios ? '아이폰' : '안드로이드'}) — 눌러도 아무것도 저장되지 않아요</p>`}
-      <p class="note" style="font-size:14px;line-height:1.7">이번 업데이트로 <b>${what.join(', ')}</b>이(가) 바뀌었어요. 이건 휴대폰에 설치하는 순간 정해지는 거라, 지금 설치된 앱은 저절로 안 바뀌고 <b>지우고 다시 설치</b>해야 새 모습이 돼요. 일지 내용은 서버에 있어서 그대로예요.</p>
+      <p class="note" style="font-size:14px;line-height:1.7">생활일지가 업데이트되면서 <b>앱을 한 번 다시 설치해야 최신 상태로</b> 쓸 수 있어요. 지금 설치된 앱은 저절로 바뀌지 않는 부분이 있어서예요. 지우고 다시 설치해도 <b>일지 내용은 그대로</b>예요.</p>
       <div class="aubox" style="font-size:13.5px;line-height:1.8">${steps}</div>
-      <div class="actions"><button class="ghost" id="wHomeVSkip">다시 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
+      <div class="actions"><button class="ghost" id="wHomeVSkip">오늘 하루 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
     const shut = (skip) => { close('wHomeV'); if (skip && onSkip) onSkip(); };
-    $('wHomeVSkip').addEventListener('click', () => shut(true)); $('wHomeVLater').addEventListener('click', () => shut(false));
+    $('wHomeVSkip').addEventListener('click', () => shut(true)); // 오늘 하루 쉬기 $('wHomeVLater').addEventListener('click', () => shut(false));
     $('wHomeV').querySelector('.wclose').addEventListener('click', () => shut(false));
   };
   if (stuck && window.crypto && crypto.subtle) setTimeout(async () => {
@@ -883,7 +897,10 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
       if (window.__FRESH || leg === 'face1') { save(); return; } // 이번에 새로 설치했거나, 이미 새 아이콘으로 설치한 분
     }
     if (old && old.name === snap.name && old.color === snap.color && old.icon === snap.icon) return;
-    homeModal(diffOf(old, snap), isIOS, save);
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+    let rest = ''; try { rest = localStorage.getItem('diary.homeRest') || ''; } catch (e) {}
+    if (rest === today) return; // '오늘 하루 묻지 않기'를 누른 날
+    homeModal(diffOf(old, snap), isIOS, () => { try { localStorage.setItem('diary.homeRest', today); } catch (e) {} });
     const t0 = Date.now(); const tick = () => { if (Date.now() - t0 > 10 * 60e3) return; if (document.body.classList.contains('locked') || document.querySelector('.modal.on:not(#wHomeV)')) { setTimeout(tick, 1500); return; } open('wHomeV'); }; tick();
   }, 7000);
 
@@ -971,7 +988,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   };
   new MutationObserver(add).observe(note, { childList: true, characterData: true, subtree: true }); add();
 })();
-// 메뉴 '접속 기록'(제작자 전용): 일지별로 묶어서, 사람마다 마지막 접속 → 이름을 누르면 기기·브라우저, '최근 접속 기록'을 누르면 내역
+// 메뉴 '접속 기록'(제작자 전용): 일지별로 사람마다 마지막 접속 → 이름을 누르면 위에 쓰는 기기·버전, 아래에 그 사람의 접속 내역(7일)
 {
   const st5 = document.createElement('style');
   st5.textContent = `#wVlBody { max-height: 64vh; overflow: auto; margin-top: 6px; }
@@ -980,27 +997,34 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 .wup { border-top: 1px solid var(--line, #e3e7ee); } .wup > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 14px; } .wup > summary::-webkit-details-marker { display: none; }
 .wup > summary b { font-weight: 600; } .wup > summary .wt { margin-left: auto; color: var(--mute, #6b7385); font-size: 12.5px; white-space: nowrap; } .wup > summary::after { content: '›'; color: var(--mute, #6b7385); transition: transform .15s; } .wup[open] > summary::after { transform: rotate(90deg); }
 .wrole { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--blue-l, #e8f0fe); color: var(--blue, #1f5bc4); } .wrole.mem { background: #f1f3f4; color: #5f6368; }
-.wdev { padding: 0 12px 10px 14px; font-size: 12.5px; color: var(--mute, #6b7385); line-height: 1.7; } .wdev b { color: var(--txt, #1f2329); font-weight: 600; }
-.wlog { border-top: 1px solid var(--line, #e3e7ee); } .wlog > summary { list-style: none; cursor: pointer; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--blue, #1f5bc4); display: flex; } .wlog > summary::-webkit-details-marker { display: none; } .wlog > summary::after { content: '펼치기 ▾'; margin-left: auto; color: var(--mute, #6b7385); font-weight: 600; } .wlog[open] > summary::after { content: '접기 ▴'; }
+.wdev { padding: 0 12px 8px 14px; font-size: 12.5px; color: var(--mute, #6b7385); line-height: 1.7; } .wdev b { color: var(--txt, #1f2329); font-weight: 600; } .wold, .wlr .wold { color: #e8710a; font-weight: 700; }
+.wplog { margin: 0 12px 10px 14px; border-top: 1px solid var(--line, #e3e7ee); } .wplog .wlh { font-size: 12px; font-weight: 700; color: var(--mute, #6b7385); padding: 7px 0 3px; }
 .wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
-  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기, '최근 접속 기록'을 누르면 7일 동안 누가 언제 들어왔는지 펼쳐져요. 일지 내용은 남지 않아요.</p>
+  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기·버전과 7일 동안 언제 어떻게 들어왔는지가 나와요. 일지 내용은 남지 않아요.</p>
   <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
   $('wVlModal').querySelector('.wclose').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
   if (acct && CREATOR) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"><span>접속 기록</span>${crTag()}<span class="chev">›</span></button>`); // 접속 기록은 관리자(제작자)만
   const when = (t) => { if (!t) return ''; const d = new Date(t), m = Math.round((Date.now() - t) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const ver = (b) => b ? `v${esc(b)}${b < BUILD_NOW ? ' <span class="wold">옛 버전</span>' : ''}` : '버전 모름';
+  const how = (ua) => esc(String(ua || '').replace(/^[^·]+· /, '')); // 'OS · 브라우저 · 홈 화면 앱' → 브라우저·방식만
+  // 위: 쓰는 기기(기기마다 기종 · 브라우저/방식 · 버전)
   const devHtml = (x) => { const ds = Object.values(x.devs || {}).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 5);
-    return (ds.length ? ds.map((d) => `<div><b>${esc(d.model || '기종 모름')}</b> · ${esc((d.ua || '').replace(/^[^·]+· /, ''))} · ${esc(when(d.at))}</div>`).join('') : '<div>기기 정보는 이 사람이 새 버전으로 열면 보여요</div>')
-      + `<div>버전 v${esc(x.b || '?')}${x.b && x.b < BUILD_NOW ? ' · 옛 버전' : ''}</div>`; };
-  async function loadLog(sid, box) {
-    if (box.dataset.done) return; box.dataset.done = '1'; const body = box.querySelector('.wlb'); body.innerHTML = '<div class="wlr"><span>불러오는 중…</span></div>';
+    return ds.length ? ds.map((d) => `<div><b>${esc(d.model || '기종 모름')}</b> · ${how(d.ua)} · ${ver(d.b || x.b)}</div>`).join('')
+      : `<div>기기 정보는 이 사람이 새 버전으로 열면 보여요 · ${ver(x.b)}</div>`; };
+  // 아래: 그 사람의 접속 내역(일지마다 최근 기록을 한 번만 받아 와서 사람별로 나눠요)
+  const logCache = new Map();
+  async function personLog(sid, uid, box) {
+    if (box.dataset.done) return; box.dataset.done = '1'; box.innerHTML = '<div class="wlr"><span>불러오는 중…</span></div>';
     try {
-      const q = await getDocs(query(collection(fs, `vlog/${sid}/v`), orderBy('at', 'desc'), limit(80)));
-      body.innerHTML = q.docs.map((d) => d.data()).map((x) => `<div class="wlr"><b>${esc(x.name || x.email || '')}</b><span>${esc(when(x.at))}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>';
-    } catch (er) { body.innerHTML = `<div class="wlr"><span>불러오지 못했어요: ${esc(er.code || er.message)}</span></div>`; box.dataset.done = ''; }
+      if (!logCache.has(sid)) logCache.set(sid, getDocs(query(collection(fs, `vlog/${sid}/v`), orderBy('at', 'desc'), limit(300))).then((q) => q.docs.map((d) => d.data())));
+      const rows = (await logCache.get(sid)).filter((x) => x.by === uid);
+      const main = rows[0] && rows[0].dev; // 기종은 위에 있으니, 다른 기기로 들어온 줄에만 붙여요
+      box.innerHTML = '<div class="wlh">접속 내역 (7일)</div>' + (rows.map((x) => `<div class="wlr"><b>${esc(when(x.at))}</b><span>${x.dev && x.dev !== main ? esc(x.dev) + ' · ' : ''}${how(x.ua) || '브라우저'}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>');
+    } catch (er) { logCache.delete(sid); box.innerHTML = `<div class="wlr"><span>불러오지 못했어요: ${esc(er.code || er.message)}</span></div>`; box.dataset.done = ''; }
   }
   async function openVl() {
     closeMenu(); say('wVlMsg', '불러오는 중…'); $('wVlBody').innerHTML = ''; open('wVlModal');
@@ -1014,10 +1038,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
         xs.sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.at || 0) - (a.at || 0));
         const ow = xs.find((x) => x.own), title = sid === SID ? '내 일지' : `${esc((ow && (ow.name || ow.email)) || '이름 모름')}님의 일지`;
         return `<div class="wug"><div class="wugh">${title}<small>· ${xs.length}명</small></div>`
-          + xs.map((x) => `<details class="wup"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span><span class="wt">${esc(when(x.at))}</span></summary><div class="wdev">${devHtml(x)}</div></details>`).join('')
-          + `<details class="wlog" data-sid="${esc(sid)}"><summary>최근 접속 기록</summary><div class="wlb"></div></details></div>`;
+          + xs.map((x) => `<details class="wup" data-sid="${esc(sid)}" data-uid="${esc(x.id)}"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span><span class="wt">${esc(when(x.at))}</span></summary><div class="wdev">${devHtml(x)}</div><div class="wplog"></div></details>`).join('') + '</div>';
       }).join('');
-      $('wVlBody').querySelectorAll('.wlog').forEach((el) => el.addEventListener('toggle', () => { if (el.open) loadLog(el.dataset.sid, el); }));
+      $('wVlBody').querySelectorAll('.wup').forEach((el) => el.addEventListener('toggle', () => { if (el.open) personLog(el.dataset.sid, el.dataset.uid, el.querySelector('.wplog')); }));
       say('wVlMsg', '');
     } catch (er) { say('wVlMsg', '불러오지 못했어요: ' + (er.code || er.message), true); }
   }
