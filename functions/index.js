@@ -122,13 +122,31 @@ function morningMsg(log, iso, hol, jn) {
   const body = !lines.length ? '오늘 일정 없음' : lines.slice(0, MAX).join('\n') + (lines.length > MAX ? `\n외 ${lines.length - MAX}줄` : '');
   return { title, body };
 }
-async function sendMorning(sid, uid, test) {
-  const n = seoulNow(), jn = await journalName(sid);
-  const day = await db.doc(`spaces/${sid}/days/${n.iso}`).get();
+// 오늘 일정 알림: 일지마다 켜고 시각을 정해요(생활일지 = notify의 mOn·mAt, 다른 일지 = mJ {일지 id: 'HH:MM'}).
+//  같은 시각에 켜진 일지들은 알림 하나로 묶어 보내요. due: 보낼 일지 id 목록(없으면 켜진 일지 전부 — 테스트)
+async function sendMorning(sid, uid, test, due) {
+  const n = seoulNow(), lifeName = await journalName(sid);
+  if (!due) { const nd = await db.doc(`spaces/${sid}/notify/${uid}`).get(), x = nd.exists ? nd.data() : {}; due = [...(x.mOn === true ? ['life'] : []), ...Object.keys(x.mJ && typeof x.mJ === 'object' ? x.mJ : {})]; if (!due.length) due = ['life']; }
+  const [sh, pv] = await Promise.all([db.doc(`spaces/${sid}/meta/journals`).get().catch(() => null), db.doc(`private/${uid}/s_${sid}/journals`).get().catch(() => null)]);
+  const list = (d) => (d && d.exists && Array.isArray(d.data().list) ? d.data().list.filter((j) => j && j.id) : []);
+  const info = { life: { name: lifeName, path: `spaces/${sid}/days` } };
+  for (const j of list(sh)) info[j.id] = { name: j.name || '일지', path: `spaces/${sid}/jshared/${j.id}/days` };
+  for (const j of list(pv)) if (!info[j.id]) info[j.id] = { name: j.name || '일지', path: `private/${uid}/s_${sid}/j_${j.id}/days` };
+  const ids = ['life', ...due.filter((id) => id !== 'life')].filter((id) => due.includes(id) && info[id]);
+  if (!ids.length) return { sent: 0, devices: 0, errs: ['보낼 일지가 없어요'] };
+  const logs = await Promise.all(ids.map((id) => db.doc(`${info[id].path}/${n.iso}`).get().then((d) => (d.exists ? d.data().log || '' : '')).catch(() => '')));
   const hol = (await holidaysOf(sid))[n.iso] || '';
-  const msg = morningMsg(day.exists ? day.data().log : '', n.iso, hol, jn);
+  let msg;
+  if (ids.length === 1) msg = morningMsg(logs[0], n.iso, hol, info[ids[0]].name);
+  else { // 여러 일지: [일지 이름] 아래에 그 일지 일정 (일지마다 최대 5줄)
+    const [y, m, d] = n.iso.split('-').map(Number), wd = WDK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    const parts = ids.map((id, k) => { const L = stripTags(String(logs[k] || '')).replace(/[⁢⁣]/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim());
+      return `[${info[id].name}]\n` + (L.length ? L.slice(0, 5).join('\n') + (L.length > 5 ? `\n외 ${L.length - 5}줄` : '') : '일정 없음'); });
+    msg = { title: `${m}/${d}(${wd}) 오늘 일정${hol ? ' · ' + hol : ''}`, body: parts.join('\n') };
+  }
   if (test) msg.title = '[테스트] ' + msg.title;
-  return pushTo(uid, { ...msg, url: lnk(sid), tag: `morning-${sid}` });
+  const url = ids.length === 1 && ids[0] !== 'life' ? `${lnk(sid)}&j=${encodeURIComponent(ids[0])}` : lnk(sid);
+  return pushTo(uid, { ...msg, body: String(msg.body).slice(0, 900), url, tag: `morning-${sid}` });
 }
 
 // ── 3) PDF 백업 메일
@@ -210,14 +228,18 @@ async function fillHolidays() {
 // ── 1분마다: 오늘 일정 알림과 PDF 메일 시각 확인 (무거운 PDF는 jobs로 넘겨 따로 실행)
 exports.tick = onSchedule({ schedule: '* * * * *', timeZone: 'Asia/Seoul', memory: '256MiB', retryCount: 0 }, async () => {
   const n = seoulNow(), hhmm = `${n.hh}:${n.mi}`;
-  const ms = await db.collectionGroup('notify').where('mAt', '==', hhmm).get();
+  // 생활일지 시각(mAt) + 일지별 시각(mAts) 둘 다 찾아서, 이 시각에 켜진 일지를 알림 하나로 (mSentK[시각] = 오늘이면 이미 보냄)
+  const [m1, m2] = await Promise.all([db.collectionGroup('notify').where('mAt', '==', hhmm).get(), db.collectionGroup('notify').where('mAts', 'array-contains', hhmm).get().catch((e) => { logger.warn('mAts query', e.message); return { docs: [] }; })]);
+  const seen = new Set(), ms = { docs: [...m1.docs, ...m2.docs].filter((d) => !seen.has(d.ref.path) && seen.add(d.ref.path)) };
   for (const d of ms.docs) {
     const x = d.data(), sid = d.ref.parent.parent && d.ref.parent.parent.id;
-    if (x.mOn !== true || x.mSent === n.iso || !sid) continue;
+    const mJ = x.mJ && typeof x.mJ === 'object' ? x.mJ : {}, due = [...(x.mOn === true && x.mAt === hhmm ? ['life'] : []), ...Object.keys(mJ).filter((k) => mJ[k] === hhmm)];
+    const sentK = x.mSentK && typeof x.mSentK === 'object' ? x.mSentK : {};
+    if (!due.length || !sid || sentK[hhmm] === n.iso || (!x.mJ && x.mSent === n.iso)) continue;
     try {
       const sp = await db.doc(`spaces/${sid}`).get(); if (!sp.exists || !(await isMember(sid, d.id, sp.data()))) continue;
-      await d.ref.update({ mSent: n.iso });
-      const r = await sendMorning(sid, d.id, false);
+      await d.ref.update({ mSent: n.iso, mSentK: { ...sentK, [hhmm]: n.iso } });
+      const r = await sendMorning(sid, d.id, false, due);
       await d.ref.update({ mLast: { at: Date.now(), sent: r.sent || 0, devices: r.devices || 0, errs: (r.errs || []).slice(0, 2) } }); // 알림 창에 '마지막 아침 알림' 결과로 보여요
     } catch (e) { logger.error('morning', sid, d.id, e); try { await d.ref.update({ mLast: { at: Date.now(), sent: 0, devices: 0, errs: [String(e.message || e).slice(0, 120)] } }); } catch (e2) {} }
   }
