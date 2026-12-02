@@ -1216,7 +1216,12 @@
   .jpop .jedit .jin { margin: 0; }
   .jpop .jcols { display: flex; flex-wrap: wrap; gap: 8px; }
   .jpop .jcols .jcdot { width: 28px; height: 28px; cursor: pointer; font-size: 14px; box-shadow: 0 0 0 2px var(--kffffff), 0 0 0 3px transparent; }
-  .jpop .jcols .jcdot.on { box-shadow: 0 0 0 2px var(--kffffff), 0 0 0 4px var(--ink); }
+  .jpop .jcols .jcdot.on, .jpop .jshades .jcdot.on { box-shadow: 0 0 0 2px var(--kffffff), 0 0 0 4px var(--ink); }
+  .jpop .jshades { display: flex; gap: 8px; max-height: 0; overflow: hidden; opacity: 0; margin-top: -10px; transition: max-height .25s ease, opacity .2s ease, margin-top .25s ease; padding: 0 3px; }
+  .jpop .jshades.on { max-height: 48px; opacity: 1; margin-top: -2px; padding: 4px 3px; }
+  .jpop .jshades .jcdot { width: 28px; height: 28px; cursor: pointer; font-size: 14px; box-shadow: 0 0 0 2px var(--kffffff), 0 0 0 3px transparent; animation: jshIn .28s ease both; }
+  .jpop .jshades .jcdot:nth-child(2) { animation-delay: .04s; } .jpop .jshades .jcdot:nth-child(3) { animation-delay: .08s; } .jpop .jshades .jcdot:nth-child(4) { animation-delay: .12s; }
+  @keyframes jshIn { from { transform: translateY(-8px) scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
   .jpop .jwsrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--ink); cursor: pointer; }
   .jpop .jwsrow small { display: block; font-size: 11.5px; color: var(--mute); }
   .jpop .jsw { flex: none; width: 38px; height: 22px; border-radius: 11px; border: 0; background: var(--line); position: relative; cursor: pointer; padding: 0; }
@@ -1726,7 +1731,7 @@
   }, 20000);
 })();
 </script>
-<link rel="modulepreload" href="../shim.js?v=1796177448">
+<link rel="modulepreload" href="../shim.js?v=1796177707">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2068,17 +2073,23 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const JCOL = { red: { n: '빨강', l: '#d64545', d: '#f07070' }, orange: { n: '주황', l: '#e0702a', d: '#f39a5b' }, yellow: { n: '노랑', l: '#b88a00', d: '#c99a10', s: '#ffd700', f: '#5a4500' },
     green: { n: '초록', l: '#2e9e5b', d: '#5cc98a' }, teal: { n: '청록', l: '#13919e', d: '#46c1cd' }, blue: { n: '파랑', l: '#1f5bc4', d: '#3b77e0' },
     purple: { n: '보라', l: '#7c4dcc', d: '#a786ec' }, pink: { n: '분홍', l: '#d9487f', d: '#f07fab' }, gray: { n: '회색', l: '#5f6b7a', d: '#9aa5b4' } };
-  const jColOf = (j) => (j && (j.id === 'life' ? lifeCol : j.col)) || 'blue';
+  // 연한 버전: 색 이름 뒤에 -1·-2·-3 (흰색을 25·45·62% 섞어요) — 색 동그라미를 우클릭(폰은 꾹)하면 아래에 펼쳐져요
+  const JSH = { 1: 25, 2: 45, 3: 62 };
+  const jColOk = (k) => { const m = /^([a-z]+)(?:-([123]))?$/.exec(String(k || '')); return !!(m && JCOL[m[1]]); };
+  const jColOf = (j) => { const k = j && (j.id === 'life' ? lifeCol : j.col); return jColOk(k) ? k : 'blue'; };
   { const st = document.createElement('style'); st.id = 'jcStyle'; let css = '';
-    for (const [k, c] of Object.entries(JCOL)) {
-      css += `.jc-${k}{--jc:${c.s || c.l};--jcf:${c.f || '#fff'}} html.dark .jc-${k}{--jc:${c.s || c.d}}`;
-      if (k === 'blue') continue; // 파랑은 원래 색 그대로
-      css += `html[data-jc="${k}"]{--blue:${c.l};--blue-d:color-mix(in srgb,${c.l} 72%,#000);--blue-l:color-mix(in srgb,${c.l} 9%,#fff);--blue-m:color-mix(in srgb,${c.l} 16%,#fff);--blue-b:color-mix(in srgb,${c.l} 27%,#fff)}`
-        + `html.dark[data-jc="${k}"]{--blue:${c.d};--blue-d:color-mix(in srgb,${c.d} 75%,#fff);--blue-l:color-mix(in srgb,${c.d} 13%,#181b20);--blue-m:color-mix(in srgb,${c.d} 19%,#181b20);--blue-b:color-mix(in srgb,${c.d} 30%,#181b20)}`;
+    const mixW = (c, p) => p ? `color-mix(in srgb,${c} ${100 - p}%,#fff)` : c;
+    for (const [b, c] of Object.entries(JCOL)) for (const n of [0, 1, 2, 3]) {
+      const k = n ? `${b}-${n}` : b, p = JSH[n] || 0, L = mixW(c.l, p), D = mixW(c.d, Math.round(p * .7)), S = mixW(c.s || c.l, p), SD = mixW(c.s || c.d, Math.round(p * .7));
+      const fg = c.f || (n >= 2 ? '#2b3038' : '#fff');
+      css += `.jc-${k}{--jc:${S};--jcf:${fg}} html.dark .jc-${k}{--jc:${SD}}`;
+      if (k === 'blue') continue; // 파랑(기본)은 원래 색 그대로
+      css += `html[data-jc="${k}"]{--blue:${L};--blue-d:color-mix(in srgb,${c.l} 72%,#000);--blue-l:color-mix(in srgb,${c.l} ${n ? 7 : 9}%,#fff);--blue-m:color-mix(in srgb,${c.l} 14%,#fff);--blue-b:color-mix(in srgb,${c.l} 24%,#fff)}`
+        + `html.dark[data-jc="${k}"]{--blue:${D};--blue-d:color-mix(in srgb,${c.d} 75%,#fff);--blue-l:color-mix(in srgb,${c.d} 13%,#181b20);--blue-m:color-mix(in srgb,${c.d} 19%,#181b20);--blue-b:color-mix(in srgb,${c.d} 30%,#181b20)}`;
     }
     st.textContent = css; document.head.appendChild(st); }
   function applyTheme() { const k = jColOf(J); if (k === 'blue') document.documentElement.removeAttribute('data-jc'); else document.documentElement.dataset.jc = k; }
-  const cleanJ = (l) => (Array.isArray(l) ? l : []).filter(j => j && typeof j.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(j.id) && JKIND[j.kind]).map(j => ({ id: j.id, kind: j.kind, name: String(j.name || '일지').slice(0, 30), by: j.by || null, ...(j.ws ? { ws: true } : {}), ...(JCOL[j.col] ? { col: j.col } : {}) }));
+  const cleanJ = (l) => (Array.isArray(l) ? l : []).filter(j => j && typeof j.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(j.id) && JKIND[j.kind]).map(j => ({ id: j.id, kind: j.kind, name: String(j.name || '일지').slice(0, 30), by: j.by || null, ...(j.ws ? { ws: true } : {}), ...(jColOk(j.col) ? { col: j.col } : {}) }));
   // 근무 연동·PC 나란히 보기에서 쓰는 값(일지 그리기보다 먼저 있어야 해요)
   const lifeW = new Map(); let lifeWUnsub = null;
   const wsOn = () => !!(J && J.id !== 'life' && J.ws);
@@ -2143,7 +2154,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
     }
   }
   function jInit() {
-    try { db.doc('meta/journal').onSnapshot((snap) => { const x = snap.exists ? snap.data() : null; lifeName = x && typeof x.name === 'string' ? x.name : ''; lifeCol = x && JCOL[x.col] ? x.col : ''; syncLifeName(); jListChanged(); applyTheme(); }, () => {}); } catch (e) {}
+    try { db.doc('meta/journal').onSnapshot((snap) => { const x = snap.exists ? snap.data() : null; lifeName = x && typeof x.name === 'string' ? x.name : ''; lifeCol = x && jColOk(x.col) ? x.col : ''; syncLifeName(); jListChanged(); applyTheme(); }, () => {}); } catch (e) {}
     try { db.doc('meta/journals').onSnapshot((snap) => { const x = snap.exists ? snap.data() : null; sharedJ = cleanJ(x && x.list); jReadyFlags.s = true; jListChanged(); }, () => { jReadyFlags.s = true; jListChanged(); }); } catch (e) { jReadyFlags.s = true; }
     if (!myId) { jReadyFlags.p = true; jListChanged(); return; }
     try {
@@ -2321,12 +2332,22 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
     const canWs = j.id !== 'life' && j.kind === 'same';
     let col = jColOf(j), ws = !!j.ws;
     const f = document.createElement('div'); f.className = 'jedit';
-    f.innerHTML = `<input class="jin" maxlength="30" aria-label="일지 이름"><div class="jcols" role="radiogroup" aria-label="일지 색">${Object.entries(JCOL).map(([k, c]) => `<button type="button" class="jcdot jc-${k}" data-c="${k}" title="${c.n}" aria-label="${c.n}"></button>`).join('')}</div>`
+    f.innerHTML = `<input class="jin" maxlength="30" aria-label="일지 이름"><div class="jcols" role="radiogroup" aria-label="일지 색">${Object.entries(JCOL).map(([k, c]) => `<button type="button" class="jcdot jc-${k}" data-c="${k}" title="${c.n} (우클릭하면 연한 색)" aria-label="${c.n}"></button>`).join('')}</div><div class="jshades" aria-label="연한 색"></div>`
       + (canWs ? `<label class="jwsrow"><span>근무 연동<small>근무를 ${hesc(jName(LIFE))}와 같게 맞춰요</small></span><button type="button" class="jsw" role="switch"></button></label>` : '')
       + '<div class="jact"><button type="button" class="jno">취소</button><button type="button" class="jmk">저장</button></div>';
     it.after(f); const inp = f.querySelector('input'); inp.value = jName(j); inp.focus(); inp.select();
-    const paint = () => { f.querySelectorAll('[data-c]').forEach(b => { const on = b.dataset.c === col; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.textContent = on ? '✓' : ''; }); const sw = f.querySelector('.jsw'); if (sw) { sw.classList.toggle('on', ws); sw.setAttribute('aria-checked', String(ws)); } };
-    paint();
+    const baseOf = (k) => String(k).split('-')[0];
+    // 색 동그라미 우클릭(폰은 꾹 누르기): 그 색의 연한 색 3단계가 아래로 펼쳐져요
+    const shades = f.querySelector('.jshades');
+    const openShades = (b) => { const c = JCOL[b]; if (!c) return; shades.innerHTML = ['', '-1', '-2', '-3'].map((x, i) => `<button type="button" class="jcdot jc-${b}${x}" data-c="${b}${x}" title="${c.n}${i ? ` 연하게 ${i}` : ''}" aria-label="${c.n}${i ? ` 연하게 ${i}` : ''}"></button>`).join(''); shades.dataset.b = b; shades.classList.remove('on'); void shades.offsetWidth; shades.classList.add('on'); paint(); };
+    // 폰: 꾹 누르기(0.45초)로도 펼쳐요 — 우클릭 메뉴가 안 뜨는 휴대폰이 있어서 직접 재요
+    { let lt = 0, lp = false; f.addEventListener('pointerdown', (e) => { const c = e.target.closest('.jcols [data-c]'); if (!c || e.pointerType === 'mouse') return; lp = false; clearTimeout(lt); lt = setTimeout(() => { lp = true; f._lpAt = Date.now(); openShades(c.dataset.c); try { navigator.vibrate && navigator.vibrate(10); } catch (er) {} }, 450); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) f.addEventListener(ev, () => clearTimeout(lt));
+      f.addEventListener('click', (e) => { if (lp && e.target.closest('.jcols [data-c]')) { lp = false; e.stopImmediatePropagation(); } }, true); }
+    f.addEventListener('contextmenu', (e) => { const c = e.target.closest('.jcols [data-c]'); if (!c) return; e.preventDefault(); if (Date.now() - (f._lpAt || 0) < 1500) return; // 꾹 눌러 방금 펼쳤으면(휴대폰은 이어서 우클릭도 와요) 그대로 둬요 if (shades.classList.contains('on') && shades.dataset.b === c.dataset.c) { shades.classList.remove('on'); return; } openShades(c.dataset.c); });
+    const paint = () => { f.querySelectorAll('.jcols [data-c]').forEach(b => { const on = b.dataset.c === baseOf(col); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.textContent = on ? '✓' : ''; });
+      shades.querySelectorAll('[data-c]').forEach(b => { const on = b.dataset.c === col; b.classList.toggle('on', on); b.textContent = on ? '✓' : ''; }); const sw = f.querySelector('.jsw'); if (sw) { sw.classList.toggle('on', ws); sw.setAttribute('aria-checked', String(ws)); } };
+    paint(); if (col.includes('-')) openShades(baseOf(col)); // 연한 색을 쓰고 있으면 처음부터 펼쳐 둬요
     const keep = J.id === j.id ? jColOf(J) : null; // 고르는 동안 지금 일지 화면 색을 미리 보여 줘요(취소하면 되돌려요)
     const preview = () => { if (J.id !== j.id) return; if (col === 'blue') document.documentElement.removeAttribute('data-jc'); else document.documentElement.dataset.jc = col; };
     const fin = async (ok) => {
@@ -2345,7 +2366,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
       applyJ(); drawJPop();
     };
     f.addEventListener('click', (e) => {
-      const c = e.target.closest('[data-c]'); if (c) { col = c.dataset.c; paint(); preview(); const ck = it.querySelector('.jck2'); if (ck) ck.className = 'jck2 jc-' + col; return; }
+      const c = e.target.closest('[data-c]'); if (c) { col = c.dataset.c; if (c.closest('.jcols') && shades.classList.contains('on') && shades.dataset.b !== col) shades.classList.remove('on'); paint(); preview(); const ck = it.querySelector('.jck2'); if (ck) ck.className = 'jck2 jc-' + col; return; }
       if (e.target.closest('.jsw') || e.target.closest('.jwsrow')) { e.preventDefault(); ws = !ws; paint(); return; }
       if (e.target.closest('.jno')) { fin(false); return; }
       if (e.target.closest('.jmk')) fin(true);
@@ -7470,7 +7491,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const verOf = (r) => r ? `${r.d} ${r.t}` : '';
   const VERSION = verOf(RELEASES[RELEASES.length - 1]);
   // 게시 번호(v260 같은): 게시할 때마다 1씩 올라가요(bump.py) — 서식을 받은 사람도 메뉴 맨 위에서 같은 번호로 최신인지 확인해요
-  const BUILD = 495;
+  const BUILD = 496;
   const vTag = () => BUILD ? 'v' + BUILD : '';
   { const mv = document.getElementById('mVer'); if (mv && BUILD) { mv.textContent = vTag(); mv.title = '지금 쓰고 있는 서식 버전'; } }
   // 버전 글씨를 메뉴(⋯) 단추 위 여백의 한가운데로: 위(머리 영역 맨 위)~단추 위 사이 가운데, 좌우는 단추 가운데
@@ -9473,9 +9494,9 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
 })();
 </script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script>window.__WEBV = '495';</script>
-<script>window.__WEBJS = new URL("web.js?v=1796177448", location.href).href;</script>
-<script type="module" src="../shim.js?v=1796177448"></script>
+<script>window.__WEBV = '496';</script>
+<script>window.__WEBJS = new URL("web.js?v=1796177707", location.href).href;</script>
+<script type="module" src="../shim.js?v=1796177707"></script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('message', (e) => { if (e.data !== 'diary-update' || document.getElementById('wNew')) return; const b = document.createElement('button'); b.id = 'wNew'; b.type = 'button'; b.textContent = '새 버전이 있어요 · 눌러서 새로고침'; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483001;border:0;border-radius:20px;padding:10px 18px;background:#1f5bc4;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)'; b.onclick = () => location.reload(); document.body.appendChild(b); }); }</script>
 <div id="testBadge" style="position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483003;background:#e8710a;color:#fff;font:700 11px/1.4 system-ui,sans-serif;padding:3px 9px;border-radius:999px;cursor:pointer;max-width:70vw;opacity:.92;box-shadow:0 2px 6px rgba(0,0,0,.2)"><span id="tbShort">시험판</span><div id="tbFull" hidden>시험판 · 비교하는 중…</div></div>
 <script>(async () => {
