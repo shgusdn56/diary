@@ -355,7 +355,8 @@ async function journalStats(me) {
   const many = [...people.values()].map((o) => ({ ...o, t: o.sp + o.sh + o.pv })).filter((o) => o.t >= 2).sort((a, b) => b.t - a.t);
   const ln = (o) => `${o.name} ${o.t}개 (생활일지 ${o.sp}` + (o.sh ? ` · 함께 쓰는 일지 ${o.sh}` : '') + (o.pv ? ` · 나만 보는 일지 ${o.pv}` : '') + ')' + (o.mk ? ` — 직접 만든 일지 ${o.mk}` : '');
   const mk = [...people.values()].filter((o) => o.mk).length;
-  return `나를 뺀 ${people.size}명 중 일지를 2개 이상 쓰는 사람: ${many.length}명 · 새 일지를 직접 만든 사람: ${mk}명` + (many.length ? '\n' + many.map(ln).join('\n') : '');
+  return { msg: `나를 뺀 ${people.size}명 중 일지를 2개 이상 쓰는 사람: ${many.length}명 · 새 일지를 직접 만든 사람: ${mk}명` + (many.length ? '\n' + many.map(ln).join('\n') : ''),
+    res: { n: people.size, mk, many: many.map(({ name, t, sh, pv, mk: m }) => ({ name, t, sh, pv, mk: m })) } };
 }
 exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', timeoutSeconds: 540, cpu: 1 }, async (ev) => {
   const j = ev.data && ev.data.data(); if (!j) return;
@@ -433,7 +434,7 @@ exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', tim
     } else if (j.kind === 'jstats') {
       // 일지 개수 통계(제작자만): 사람마다 일지가 몇 개인지 개수만 세요. 일지 내용·일지 이름은 읽지 않아요(서버 계정이라 '관리자 열람' 알림도 안 가요)
       const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 볼 수 있어요');
-      await done({ msg: await journalStats(j.by) });
+      const r = await journalStats(j.by); await done({ msg: r.msg, result: r.res });
     } else await done({ status: 'error', msg: '알 수 없는 작업' });
   } catch (e) {
     logger.error('job', j.kind, e);

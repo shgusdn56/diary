@@ -220,7 +220,7 @@ async function job(kind, extra, msgId) {
   sayJ(msgId, '서버에 부탁하는 중…');
   try {
     const r = await addDoc(collection(fs, 'jobs'), { kind, by: U.uid, at: Date.now(), ...extra });
-    sayJ(msgId, kind === 'pdf' ? 'PDF를 만들어 보내는 중… (1분쯤 걸려요)' : kind === 'jstats' ? '세는 중…' : '보내는 중…');
+    sayJ(msgId, kind === 'pdf' ? 'PDF를 만들어 보내는 중… (1분쯤 걸려요)' : '보내는 중…');
     let un = () => {};
     const t = setTimeout(() => { un(); sayJ(msgId, '서버가 아직 대답하지 않아요. 서버 기능이 아직 켜지지 않았을 수 있어요.', true); }, 180000);
     un = onSnapshot(r, (s) => { const x = s.data(); if (!x || !x.status) return; clearTimeout(t); un(); sayJ(msgId, (x.status === 'done' ? '' : '실패: ') + (x.msg || ''), x.status !== 'done');
@@ -1020,15 +1020,28 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 .wrole { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--blue-l, #e8f0fe); color: var(--blue, #1f5bc4); } .wrole.mem { background: #f1f3f4; color: #5f6368; }
 .wdev { padding: 0 12px 8px 14px; font-size: 12.5px; color: var(--mute, #6b7385); line-height: 1.7; } .wdev b { color: var(--txt, #1f2329); font-weight: 600; } .wold, .wlr .wold { color: #e8710a; font-weight: 700; }
 .wplog { margin: 0 12px 10px 14px; border-top: 1px solid var(--line, #e3e7ee); } .wplog .wlh { font-size: 12px; font-weight: 700; color: var(--mute, #6b7385); padding: 7px 0 3px; }
-.wjst { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: 12px; color: var(--mute, #6b7385); } .wjst .go { flex: none; } .wjstm { white-space: pre-line; margin-bottom: 8px; }
+.wjs .wugh { align-items: center; padding-bottom: 10px; } .wjs .wugh small { flex: 1; min-width: 0; }
+.wjsb { flex: none; border: 1px solid var(--blue, #1f5bc4); background: transparent; color: var(--blue, #1f5bc4); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; } .wjsb:disabled { opacity: .5; }
+.wjs .wlr em { font-style: normal; font-weight: 700; color: var(--blue, #1f5bc4); margin-left: 4px; } .wjs .wlr { padding: 8px 12px; } .wjs .wjsum { border-top-style: solid; background: var(--blue-l, #e8f0fe); }
 .wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
   <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기·버전과 7일 동안 언제 어떻게 들어왔는지가 나와요. 일지 내용은 남지 않아요.</p>
-  <div class="wjst"><button type="button" class="go" id="wJStat">일지 개수 세기</button><span>사람마다 일지가 몇 개인지만 세요(일지 내용·이름은 안 봐요)</span></div><div class="msg wjstm" id="wJStatMsg"></div>
+  <div class="wug wjs"><div class="wugh">일지 개수<small>내용은 안 봐요</small><button type="button" class="wjsb" id="wJStat">세기</button></div><div id="wJsBody"></div></div>
   <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
-  $('wJStat').addEventListener('click', (e) => { lastBtn = e.currentTarget; job('jstats', {}, 'wJStatMsg'); });
+  // 일지 개수 세기: 서버가 사람마다 일지 개수만 세어 와요(서버 계정이 읽어서 '관리자 열람' 알림이 가지 않아요)
+  $('wJStat').addEventListener('click', async () => {
+    const b = $('wJStat'), box = $('wJsBody'), row = (l, r, c) => `<div class="wlr${c ? ' ' + c : ''}"><b>${l}</b><span>${r}</span></div>`;
+    b.disabled = true; box.innerHTML = row('세는 중…', '');
+    try {
+      const r = await addDoc(collection(fs, 'jobs'), { kind: 'jstats', by: U.uid, at: Date.now() });
+      const un = onSnapshot(r, (sn) => { const x = sn.data(); if (!x || !x.status) return; un(); b.disabled = false; b.textContent = '다시 세기';
+        const R = x.result; if (x.status !== 'done' || !R) { box.innerHTML = row('못 셌어요', esc(x.msg || '')); return; }
+        box.innerHTML = row(`일지 2개 이상 <em>${R.many.length}명</em>`, `직접 만든 사람 ${R.mk}명 · 나 빼고 ${R.n}명 중`, 'wjsum')
+          + R.many.map((o) => row(`${esc(o.name)} <em>${o.t}개</em>`, [o.sh ? `함께 ${o.sh}` : '', o.pv ? `나만 ${o.pv}` : '', o.mk ? `직접 만든 ${o.mk}` : ''].filter(Boolean).join(' · '))).join(''); }, () => {});
+    } catch (er) { b.disabled = false; box.innerHTML = row('못 셌어요', esc(er.code || er.message)); }
+  });
   $('wVlModal').querySelector('.wclose').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
   if (acct && CREATOR) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"><span>접속 기록</span>${crTag()}<span class="chev">›</span></button>`); // 접속 기록은 관리자(제작자)만
