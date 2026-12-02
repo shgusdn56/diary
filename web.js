@@ -220,7 +220,7 @@ async function job(kind, extra, msgId) {
   sayJ(msgId, '서버에 부탁하는 중…');
   try {
     const r = await addDoc(collection(fs, 'jobs'), { kind, by: U.uid, at: Date.now(), ...extra });
-    sayJ(msgId, kind === 'pdf' ? 'PDF를 만들어 보내는 중… (1분쯤 걸려요)' : '보내는 중…');
+    sayJ(msgId, kind === 'pdf' ? 'PDF를 만들어 보내는 중… (1분쯤 걸려요)' : kind === 'jstats' ? '세는 중…' : '보내는 중…');
     let un = () => {};
     const t = setTimeout(() => { un(); sayJ(msgId, '서버가 아직 대답하지 않아요. 서버 기능이 아직 켜지지 않았을 수 있어요.', true); }, 180000);
     un = onSnapshot(r, (s) => { const x = s.data(); if (!x || !x.status) return; clearTimeout(t); un(); sayJ(msgId, (x.status === 'done' ? '' : '실패: ') + (x.msg || ''), x.status !== 'done');
@@ -680,17 +680,14 @@ if (CREATOR) {
   });
 }
 
-// ── 시험판 ↔ 원래 일지 오가기 (제작자 전용): 메뉴에서 한 번에 건너가요(보던 일지 그대로)
+// ── 시험판 ↔ 원래 일지 오가기 (제작자 전용): 위쪽 단추로 한 번에 건너가요(보던 일지 그대로)
 if (CREATOR) {
-  const acct = $('wAcct');
-  if (acct) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wSwBtn" type="button"><span>${IS_TEST ? '원래 일지로 가기' : '시험판으로 가기'}</span>${crTag()}<span class="chev">›</span></button>`);
+  // 메뉴 줄 단추는 없앴어요(위쪽 단추 줄의 주황·초록 단추로 오가요)
   const go = () => {
-    closeMenu();
     const u = new URL(location.href), base = u.pathname.replace(/test\/?(index\.html)?$/, '');
     u.pathname = IS_TEST ? base : base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'test/';
     u.searchParams.delete('welcome'); location.replace(u.href); // 바꿔치기: 뒤로가기를 눌러도 방금 있던 판(시험판↔원래)으로 되돌아가지 않게
   };
-  if ($('wSwBtn')) $('wSwBtn').addEventListener('click', go);
   // 위쪽 단추 줄(달력 ↔ 메뉴 사이)에도 같은 단추: 원래 일지에선 주황(시험판으로), 시험판에선 초록(원래로)
   const mb = $('menuBtn'), wrap = mb && mb.closest('.menuwrap');
   if (wrap) {
@@ -1023,12 +1020,15 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 .wrole { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--blue-l, #e8f0fe); color: var(--blue, #1f5bc4); } .wrole.mem { background: #f1f3f4; color: #5f6368; }
 .wdev { padding: 0 12px 8px 14px; font-size: 12.5px; color: var(--mute, #6b7385); line-height: 1.7; } .wdev b { color: var(--txt, #1f2329); font-weight: 600; } .wold, .wlr .wold { color: #e8710a; font-weight: 700; }
 .wplog { margin: 0 12px 10px 14px; border-top: 1px solid var(--line, #e3e7ee); } .wplog .wlh { font-size: 12px; font-weight: 700; color: var(--mute, #6b7385); padding: 7px 0 3px; }
+.wjst { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: 12px; color: var(--mute, #6b7385); } .wjst .go { flex: none; } .wjstm { white-space: pre-line; margin-bottom: 8px; }
 .wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
   <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기·버전과 7일 동안 언제 어떻게 들어왔는지가 나와요. 일지 내용은 남지 않아요.</p>
+  <div class="wjst"><button type="button" class="go" id="wJStat">일지 개수 세기</button><span>사람마다 일지가 몇 개인지만 세요(일지 내용·이름은 안 봐요)</span></div><div class="msg wjstm" id="wJStatMsg"></div>
   <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
+  $('wJStat').addEventListener('click', (e) => { lastBtn = e.currentTarget; job('jstats', {}, 'wJStatMsg'); });
   $('wVlModal').querySelector('.wclose').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
   if (acct && CREATOR) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"><span>접속 기록</span>${crTag()}<span class="chev">›</span></button>`); // 접속 기록은 관리자(제작자)만
