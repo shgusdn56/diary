@@ -336,6 +336,27 @@ exports.holidaysDaily = onSchedule({ schedule: '10 4 * * *', timeZone: 'Asia/Seo
 });
 
 // ── jobs: 테스트 알림, PDF 보내기(예약·테스트), 공휴일 지금 채우기
+// 사람별 일지 개수: 일지 공간마다 생활일지 1 + 함께 쓰는 일지(meta/journals) + 그 사람 나만 보는 일지(private/{uid}/s_{sid}/journals)
+async function journalStats(me) {
+  const L = (d) => (d && d.exists && Array.isArray(d.data().list) ? d.data().list.filter((x) => x && x.id) : []);
+  const sp = await db.collection('spaces').select('members').get(), people = new Map();
+  for (const s of sp.docs) {
+    const mem = new Set(s.get('members') || []);
+    const [jl, pr] = await Promise.all([db.doc(`spaces/${s.id}/meta/journals`).get().catch(() => null), db.collection(`spaces/${s.id}/profiles`).get()]);
+    const shl = L(jl), sh = shl.length;
+    for (const p of pr.docs) {
+      if (!mem.has(p.get('email'))) continue;
+      const pv = L(await db.doc(`private/${p.id}/s_${s.id}/journals`).get().catch(() => null));
+      const o = people.get(p.id) || { name: p.get('name') || '이름 없음', sp: 0, sh: 0, pv: 0, mk: 0 };
+      o.sp++; o.sh += sh; o.pv += pv.length; o.mk += pv.length + shl.filter((x) => x.by === p.id).length; people.set(p.id, o);
+    }
+  }
+  people.delete(me);
+  const many = [...people.values()].map((o) => ({ ...o, t: o.sp + o.sh + o.pv })).filter((o) => o.t >= 2).sort((a, b) => b.t - a.t);
+  const ln = (o) => `${o.name} ${o.t}개 (생활일지 ${o.sp}` + (o.sh ? ` · 함께 쓰는 일지 ${o.sh}` : '') + (o.pv ? ` · 나만 보는 일지 ${o.pv}` : '') + ')' + (o.mk ? ` — 직접 만든 일지 ${o.mk}` : '');
+  const mk = [...people.values()].filter((o) => o.mk).length;
+  return `나를 뺀 ${people.size}명 중 일지를 2개 이상 쓰는 사람: ${many.length}명 · 새 일지를 직접 만든 사람: ${mk}명` + (many.length ? '\n' + many.map(ln).join('\n') : '');
+}
 exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', timeoutSeconds: 540, cpu: 1 }, async (ev) => {
   const j = ev.data && ev.data.data(); if (!j) return;
   const ref = ev.data.ref;
@@ -409,6 +430,10 @@ exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', tim
       try { await recountQuota(); } catch (e) { logger.error('quota', e); }
       const r = await fillHolidays();
       await done({ result: r, msg: `공휴일 ${r.found}개를 확인했어요 · 새로 넣음 ${r.add} · 이름 고침 ${r.upd} · 빠져서 지움 ${r.del}` + (gone.length ? ` · 실수로 생긴 빈 일지 ${gone.length}개 정리` : '') });
+    } else if (j.kind === 'jstats') {
+      // 일지 개수 통계(제작자만): 사람마다 일지가 몇 개인지 개수만 세요. 일지 내용·일지 이름은 읽지 않아요(서버 계정이라 '관리자 열람' 알림도 안 가요)
+      const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 볼 수 있어요');
+      await done({ msg: await journalStats(j.by) });
     } else await done({ status: 'error', msg: '알 수 없는 작업' });
   } catch (e) {
     logger.error('job', j.kind, e);
