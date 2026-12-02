@@ -209,7 +209,7 @@
   #scroller.jsin-r { animation: jsinR .2s ease-out; }
   @keyframes jsin { from { transform: translateX(46px); opacity: .35; } to { transform: none; opacity: 1; } }
   @keyframes jsinR { from { transform: translateX(-46px); opacity: .35; } to { transform: none; opacity: 1; } }
-  #jNameFlash { position: fixed; left: 50%; top: 50%; z-index: 59; transform: translate(-50%, -50%); padding: 10px 26px; border-radius: 16px; background: color-mix(in srgb, var(--kffffff) 72%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: var(--blue); font-size: 26px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; }
+  #jNameFlash { position: fixed; left: 50%; top: 50%; z-index: 59; transform: translate(-50%, -50%); padding: 10px 26px; border-radius: 16px; background: color-mix(in srgb, var(--kffffff) 72%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: var(--jct, var(--blue)); font-size: 26px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; }
   #jNameFlash.hold { opacity: .82; transition: opacity .12s; }
   #jNameFlash.on { animation: jnf 1.2s ease-out forwards; }
   @keyframes jnf { 0% { opacity: .82; } 60% { opacity: .82; } 100% { opacity: 0; } }
@@ -2082,7 +2082,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
     for (const [b, c] of Object.entries(JCOL)) for (const n of [0, 1, 2, 3]) {
       const k = n ? `${b}-${n}` : b, p = JSH[n] || 0, L = mixW(c.l, p), D = mixW(c.d, Math.round(p * .7)), S = mixW(c.s || c.l, p), SD = mixW(c.s || c.d, Math.round(p * .7));
       const fg = c.f || (n >= 2 ? '#2b3038' : '#fff');
-      css += `.jc-${k}{--jc:${S};--jcf:${fg}} html.dark .jc-${k}{--jc:${SD}}`;
+      css += `.jc-${k}{--jc:${S};--jcf:${fg};--jct:${L}} html.dark .jc-${k}{--jc:${SD};--jct:${D}}`;
       if (k === 'blue') continue; // 파랑(기본)은 원래 색 그대로
       css += `html[data-jc="${k}"]{--blue:${L};--blue-d:color-mix(in srgb,${c.l} 72%,#000);--blue-l:color-mix(in srgb,${c.l} ${n ? 7 : 9}%,#fff);--blue-m:color-mix(in srgb,${c.l} 14%,#fff);--blue-b:color-mix(in srgb,${c.l} 24%,#fff)}`
         + `html.dark[data-jc="${k}"]{--blue:${D};--blue-d:color-mix(in srgb,${c.d} 75%,#fff);--blue-l:color-mix(in srgb,${c.d} 13%,#181b20);--blue-m:color-mix(in srgb,${c.d} 19%,#181b20);--blue-b:color-mix(in srgb,${c.d} 30%,#181b20)}`;
@@ -2207,14 +2207,15 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
     } catch (e) {}
   }
   // 일지를 바꾸면 화면 가운데에 그 일지 이름이 연하게 잠깐 떴다 사라져요(어느 일지인지 바로 알게)
-  //  자리는 머리 줄 아래 '보이는 일지 화면'의 가운데 — 나타났다 사라지기만 하고 움직이지 않아요(폰에서 밀 때 보이는 이름도 같은 자리·같은 모양)
+  //  자리는 화면(창) 한가운데 — 나타났다 사라지기만 하고 움직이지 않아요(폰에서 밀 때 보이는 이름도 같은 자리·같은 모양)
   function jnfEl(t) {
     let el = $('jNameFlash'); if (!el) { el = document.createElement('div'); el.id = 'jNameFlash'; document.body.appendChild(el); }
-    const sr = scroller.getBoundingClientRect(), top = sr.top + (window.hdOff ? hdOff() : 0), bot = Math.min(sr.bottom, innerHeight);
-    el.style.top = Math.round((top + bot) / 2) + 'px'; if (t != null && el.textContent !== t) el.textContent = t; return el;
+    if (t != null && el.textContent !== t) el.textContent = t; return el;
   }
-  function jNameHold(t) { const el = jnfEl(t); el.classList.remove('on'); el.classList.toggle('hold', !!t); }
-  function jNameFlash(t) { const el = jnfEl(t); el.classList.remove('hold', 'on'); void el.offsetWidth; el.classList.add('on'); }
+  // 글자색은 그 일지에 정한 색(넘기는 중엔 아직 앞 일지 화면 색이라, 넘어갈 일지 색을 직접 붙여요)
+  const jnfCol = (el, j) => { el.className = el.className.replace(/\bjc-\S+/g, '').trim(); if (j) el.classList.add('jc-' + jColOf(j)); };
+  function jNameHold(t, j) { const el = jnfEl(t); el.classList.remove('on'); if (t) jnfCol(el, j); el.classList.toggle('hold', !!t); }
+  function jNameFlash(t, j) { const el = jnfEl(t); el.classList.remove('hold', 'on'); jnfCol(el, j || J); void el.offsetWidth; el.classList.add('on'); }
   function switchJournal(id, quiet, force, at) {
     const j = jAll().find(x => x.id === id); hideJPop(); if (!j || (j.id === J.id && j.shared === J.shared && !force)) return;
     if (!j.shared && !myId) { setStatus('로그인해야 나만 보는 일지를 쓸 수 있어요', true); return; }
@@ -2232,7 +2233,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
     wsApply(); sideApply();
     // at: 옆으로 밀어 넘길 때 보던 날짜 칸과 그 높이 — 칸 높이를 지금 바로 다 맞춘 뒤, 화면에 그리기 전에 한 번에 그 자리로
     if (at) { rows.forEach(r => grow(r.log)); placeAt(at); userScrolled = true; } else scrollToToday(false);
-    jNameFlash(jName(j));
+    jNameFlash(jName(j), j);
     if (!quiet) setStatus(`${jName(j)}(으)로 바꿨어요`);
   }
   const canManage = (j) => j.id !== 'life' && (!j.shared || isOwnerV || !j.by || j.by === myId);
@@ -7495,7 +7496,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const verOf = (r) => r ? `${r.d} ${r.t}` : '';
   const VERSION = verOf(RELEASES[RELEASES.length - 1]);
   // 게시 번호(v260 같은): 게시할 때마다 1씩 올라가요(bump.py) — 서식을 받은 사람도 메뉴 맨 위에서 같은 번호로 최신인지 확인해요
-  const BUILD = 498;
+  const BUILD = 499;
   const vTag = () => BUILD ? 'v' + BUILD : '';
   { const mv = document.getElementById('mVer'); if (mv && BUILD) { mv.textContent = vTag(); mv.title = '지금 쓰고 있는 서식 버전'; } }
   // 버전 글씨를 메뉴(⋯) 단추 위 여백의 한가운데로: 위(머리 영역 맨 위)~단추 위 사이 가운데, 좌우는 단추 가운데
@@ -9190,7 +9191,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
       if (e.cancelable) e.preventDefault(); // 옆으로 미는 동안엔 화면이 위아래로 같이 움직이지 않게
       const n = nextOf(dx < 0 ? 1 : -1); s.n = n;
       paint(Math.max(-90, Math.min(90, dx * .45)));
-      jNameHold(Math.abs(dx) > 70 && n ? jName(n) : null);
+      jNameHold(Math.abs(dx) > 70 && n ? jName(n) : null, n);
     }, { passive: false });
     const end = (e) => {
       if (!s || !s.on) { s = null; return; }
@@ -9498,7 +9499,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
 })();
 </script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script>window.__WEBV = '498';</script>
+<script>window.__WEBV = '499';</script>
 <script type="module" src="shim.js"></script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('message', (e) => { if (e.data !== 'diary-update' || document.getElementById('wNew')) return; const b = document.createElement('button'); b.id = 'wNew'; b.type = 'button'; b.textContent = '새 버전이 있어요 · 눌러서 새로고침'; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483001;border:0;border-radius:20px;padding:10px 18px;background:#1f5bc4;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)'; b.onclick = () => location.reload(); document.body.appendChild(b); }); }</script>
 </body>
