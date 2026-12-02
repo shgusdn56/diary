@@ -1215,10 +1215,10 @@
   .jpop { position: fixed; z-index: 90; display: none; min-width: 270px; max-width: calc(100vw - 16px); padding: 6px; background: var(--kffffff); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(20,30,50,.18); }
   .jpop.on { display: block; }
   .jpop .jit { display: flex; align-items: center; gap: 2px; border-radius: 10px; }
-  .jpop .jcdot { background: var(--jc); width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800; line-height: 1; border: 0; padding: 0; }
+  .jpop .jcdot { background: var(--jc); width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--jcf, #fff); font-size: 11px; font-weight: 800; line-height: 1; border: 0; padding: 0; }
   .jpop .jck2 { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1.5px solid var(--line); color: var(--kcfd5de); margin-right: 2px; }
   .jpop .jck2 svg { width: 14px; height: 14px; }
-  .jpop .jit.on .jck2 { background: var(--jc); border-color: var(--jc); color: #fff; }
+  .jpop .jit.on .jck2 { background: var(--jc); border-color: var(--jc); color: var(--jcf, #fff); }
   .jpop .jwsi { flex: none; font-size: 10.5px; font-weight: 600; color: var(--mute); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; }
   .jpop .jedit { margin: 2px 4px 8px; padding: 10px; border: 1px solid var(--blue-b); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--kffffff); }
   .jpop .jedit .jin { margin: 0; }
@@ -2023,13 +2023,15 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const JLAB = { life: { work: '근무', wph: '비', log: '일지' }, same: { work: '근무', wph: '비', log: '일지' }, study: { work: '시간', wph: '시간', log: '공부 내용' } };
   let sharedJ = [], privJ = [], jGen = 0, lifeName = '', lifeCol = '', J = LIFE, jReadyFlags = { s: false, p: false }, jStarted = false;
   // ---------- 일지 색: 일지마다 색을 고르면 오늘 칸·단추·제목 같은 화면 색(--blue 묶음)이 그 색으로 바뀌어요(밝은/어두운 화면 따로) ----------
-  // 차분하고 세련된 색(채도를 낮춘 깊은 색) — 키 이름은 저장된 값이라 그대로 두고 이름·색만 바꿔요
-  const JCOL = { blue: { n: '파랑', l: '#1f5bc4', d: '#3b77e0' }, green: { n: '숲', l: '#2f7d5b', d: '#5fb88c' }, teal: { n: '딥 틸', l: '#22747a', d: '#4fb0b6' }, purple: { n: '라벤더', l: '#6d5bb5', d: '#9c8ce0' },
-    pink: { n: '로즈', l: '#b5527a', d: '#df85a8' }, orange: { n: '테라코타', l: '#b8643c', d: '#e0915f' }, red: { n: '와인', l: '#9e3a4f', d: '#d1707f' }, gray: { n: '슬레이트', l: '#4a5a70', d: '#8fa0b8' } };
+  // 바로 알아보는 기본 색(빨·주·노·초·청록·파·보·분홍·회색)을 맑고 깔끔한 톤으로. l: 밝은 화면, d: 어두운 화면, s: 고르는 동그라미 색(없으면 l)
+  //  노랑은 그대로 쓰면 흰 바탕 위 글자·선이 안 보여서, 화면 색(l)은 진한 금색으로 쓰고 동그라미만 노랑(s)으로 보여요
+  const JCOL = { red: { n: '빨강', l: '#d64545', d: '#f07070' }, orange: { n: '주황', l: '#e0702a', d: '#f39a5b' }, yellow: { n: '노랑', l: '#b88a00', d: '#c99a10', s: '#ffd700', f: '#5a4500' },
+    green: { n: '초록', l: '#2e9e5b', d: '#5cc98a' }, teal: { n: '청록', l: '#13919e', d: '#46c1cd' }, blue: { n: '파랑', l: '#1f5bc4', d: '#3b77e0' },
+    purple: { n: '보라', l: '#7c4dcc', d: '#a786ec' }, pink: { n: '분홍', l: '#d9487f', d: '#f07fab' }, gray: { n: '회색', l: '#5f6b7a', d: '#9aa5b4' } };
   const jColOf = (j) => (j && (j.id === 'life' ? lifeCol : j.col)) || 'blue';
   { const st = document.createElement('style'); st.id = 'jcStyle'; let css = '';
     for (const [k, c] of Object.entries(JCOL)) {
-      css += `.jc-${k}{--jc:${c.l}} html.dark .jc-${k}{--jc:${c.d}}`;
+      css += `.jc-${k}{--jc:${c.s || c.l};--jcf:${c.f || '#fff'}} html.dark .jc-${k}{--jc:${c.s || c.d}}`;
       if (k === 'blue') continue; // 파랑은 원래 색 그대로
       css += `html[data-jc="${k}"]{--blue:${c.l};--blue-d:color-mix(in srgb,${c.l} 72%,#000);--blue-l:color-mix(in srgb,${c.l} 9%,#fff);--blue-m:color-mix(in srgb,${c.l} 16%,#fff);--blue-b:color-mix(in srgb,${c.l} 27%,#fff)}`
         + `html.dark[data-jc="${k}"]{--blue:${c.d};--blue-d:color-mix(in srgb,${c.d} 75%,#fff);--blue-l:color-mix(in srgb,${c.d} 13%,#181b20);--blue-m:color-mix(in srgb,${c.d} 19%,#181b20);--blue-b:color-mix(in srgb,${c.d} 30%,#181b20)}`;
@@ -7428,7 +7430,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const verOf = (r) => r ? `${r.d} ${r.t}` : '';
   const VERSION = verOf(RELEASES[RELEASES.length - 1]);
   // 게시 번호(v260 같은): 게시할 때마다 1씩 올라가요(bump.py) — 서식을 받은 사람도 메뉴 맨 위에서 같은 번호로 최신인지 확인해요
-  const BUILD = 494;
+  const BUILD = 495;
   const vTag = () => BUILD ? 'v' + BUILD : '';
   { const mv = document.getElementById('mVer'); if (mv && BUILD) { mv.textContent = vTag(); mv.title = '지금 쓰고 있는 서식 버전'; } }
   // 버전 글씨를 메뉴(⋯) 단추 위 여백의 한가운데로: 위(머리 영역 맨 위)~단추 위 사이 가운데, 좌우는 단추 가운데
