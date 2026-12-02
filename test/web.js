@@ -154,6 +154,11 @@ st2.textContent = `.wapn { margin-top: 8px; font-size: 12.5px; color: var(--mute
 #wNotiModal .aubox .aur, #wPdfModal .aubox .aur { margin-top: 6px; }
 #wNotiModal .aur input[type=time], #wPdfModal .aur input[type=time], #wPdfModal .aur select { font: inherit; font-size: 14px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: inherit; }
 #wNotiModal .aur .autest, #wPdfModal .aur .autest { margin-left: 0; }
+#wMornList .wmj { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line, #e3e7ee); }
+#wMornList .wmj:first-child { border-top: 0; }
+#wMornList .wmj .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+#wMornList .wmj input[type=time] { font: inherit; font-size: 14px; height: 32px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: inherit; }
+#wMornList .wmj input[type=time]:disabled { opacity: .4; }
 #wPdfModal .aur input.tin { flex: 1 1 100%; }
 #wPdfModal select[hidden] { display: none; }
 .wstat { font-size: 12.5px; margin: 4px 0 2px; color: var(--mute, #6b7385); line-height: 1.5; }
@@ -177,9 +182,10 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="aubox"><div class="auh"><b>수정 알림</b>${sw('wEditSw', '수정 알림')}</div>
     <p>다른 사람이 일지를 고치면 바로 알려 줘요(고친 사람이 칸을 빠져나갈 때). 내가 고친 건 알리지 않아요.</p>
     <div class="aur"><button type="button" class="autest" id="wEditTest">테스트</button></div></div>
-  <div class="aubox"><div class="auh"><b>오늘 일정 알림</b>${sw('wMornSw', '오늘 일정 알림')}</div>
-    <p>정한 시각에 그날 일지에 적힌 일정을 알려 줘요(근무·아래 칸은 빼요).</p>
-    <div class="aur"><input type="time" id="wMornAt" value="07:20" aria-label="알림 시각"><button type="button" class="go" id="wMornSave">저장</button><button type="button" class="autest" id="wMornTest">테스트</button></div>
+  <div class="aubox"><div class="auh"><b>오늘 일정 알림</b></div>
+    <p>정한 시각에 그날 일지에 적힌 일정을 알려 줘요(근무·아래 칸은 빼요). 일지마다 켜고 시각을 정해요 — <b>같은 시각</b>인 일지는 알림 하나로 같이 와요.</p>
+    <div id="wMornList"></div>
+    <div class="aur"><button type="button" class="go" id="wMornSave">저장</button><button type="button" class="autest" id="wMornTest">테스트</button></div>
     <p class="wstat" id="wMornLast"></p></div>
   <div class="aubox" id="wHolBox" hidden><div class="auh"><b>공휴일 채우기 ${crTag()}</b></div>
     <p>매일 새벽 공휴일 달력(Google '대한민국의 휴일')을 확인해서 올해·내년 공휴일을 모든 일지에 맞춰요. 새로 생긴 임시공휴일은 더하고, 바뀐 이름은 고치고, 빠진 날은 지워요(직접 넣은 날짜는 그대로). 지금 바로 한 번 맞출 수도 있어요.</p>
@@ -334,10 +340,21 @@ setTimeout(async () => {
 let nset = {};
 const nref = () => doc(fs, `spaces/${SID}/notify/${U.uid}`);
 onSnapshot(nref(), (s) => { nset = s.exists() ? s.data() : {}; drawN(); }, () => {});
+// 오늘 일정 알림은 일지마다: 생활일지는 mOn·mAt(예전 그대로), 다른 일지는 mJ {일지 id: 'HH:MM'}(켠 일지만). mAts = 켜진 시각들(서버가 그 시각에 찾아요)
+let mJs = { life: '', sh: [], pv: [] };
+const okT = (t) => /^\d\d:\d\d$/.test(t || '');
+onSnapshot(doc(fs, `spaces/${SID}/meta/journal`), (s) => { mJs.life = (s.exists() && s.data().name) || ''; drawN(); }, () => {});
+onSnapshot(doc(fs, `spaces/${SID}/meta/journals`), (s) => { mJs.sh = s.exists() && Array.isArray(s.data().list) ? s.data().list.filter(j => j && j.id) : []; drawN(); }, () => {});
+onSnapshot(doc(fs, `private/${U.uid}/s_${SID}/journals`), (s) => { mJs.pv = s.exists() && Array.isArray(s.data().list) ? s.data().list.filter(j => j && j.id) : []; drawN(); }, () => {});
+const mornRows = () => [{ id: 'life', name: mJs.life || '생활일지' }, ...mJs.sh.map(j => ({ id: j.id, name: j.name || '일지' })), ...mJs.pv.map(j => ({ id: j.id, name: (j.name || '일지') + ' (나만)' }))];
+function drawMorn() {
+  const box = $('wMornList'); if (!box || box.contains(document.activeElement)) return; // 고르는 중엔 다시 그리지 않아요
+  const mJ = nset.mJ && typeof nset.mJ === 'object' ? nset.mJ : {}, defAt = okT(nset.mAt) ? nset.mAt : okT(nset.mAtSet) ? nset.mAtSet : '07:20';
+  box.innerHTML = mornRows().map(j => { const on = j.id === 'life' ? nset.mOn === true : okT(mJ[j.id]), at = j.id === 'life' ? defAt : (okT(mJ[j.id]) ? mJ[j.id] : defAt);
+    return `<div class="wmj" data-j="${esc(j.id)}"><span class="n">${esc(j.name)}</span><input type="time" value="${at}" aria-label="${esc(j.name)} 알림 시각"${on ? '' : ' disabled'}><button class="mrowbtn ausw${on ? ' on' : ''}" type="button" role="switch" aria-checked="${on}" aria-label="${esc(j.name)} 오늘 일정 알림"><span class="sw"></span></button></div>`; }).join('');
+}
 function drawN() {
-  setSw('wEditSw', nset.on === true); setSw('wMornSw', nset.mOn === true);
-  const at = /^\d\d:\d\d$/.test(nset.mAt || '') ? nset.mAt : /^\d\d:\d\d$/.test(nset.mAtSet || '') ? nset.mAtSet : '';
-  if (at && document.activeElement !== $('wMornAt')) $('wMornAt').value = at;
+  setSw('wEditSw', nset.on === true); drawMorn();
   // 서버가 남긴 마지막 아침 알림 결과
   const L = nset.mLast, el = $('wMornLast');
   if (el) { if (!L || !L.at) { el.textContent = ''; } else { const d = new Date(L.at), t = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -348,9 +365,16 @@ const myName = () => { const p = W.profCache[U.uid]; return (p && p.name) || U.d
 async function saveN(x, ok) { try { await setDoc(nref(), { ...x, name: myName(), updatedAt: Date.now() }, { merge: true }); say('wNotiMsg', ok); } catch (er) { say('wNotiMsg', '저장하지 못했어요: ' + (er.code || er.message), true); } }
 const needDev = () => (devId() ? '' : ' 이 기기로 받으려면 맨 위 \'이 기기에서 알림 받기\'도 켜 주세요.');
 $('wEditSw').addEventListener('click', () => { const on = !(nset.on === true); saveN({ on }, on ? '수정 알림을 켰어요.' + needDev() : '수정 알림을 껐어요.'); });
-const mornAt = () => (/^\d\d:\d\d$/.test($('wMornAt').value) ? $('wMornAt').value : '07:20');
-$('wMornSw').addEventListener('click', () => { const on = !(nset.mOn === true), at = mornAt(); saveN({ mOn: on, mAt: on ? at : '', mAtSet: at, mSent: '' }, on ? `매일 ${at}에 오늘 일정을 알려 줘요.` + needDev() : '오늘 일정 알림을 껐어요.'); });
-$('wMornSave').addEventListener('click', () => { const at = mornAt(); saveN({ mOn: true, mAt: at, mAtSet: at, mSent: '' }, `저장했어요: 매일 ${at}에 오늘 일정을 알려 줘요.` + needDev()); });
+$('wMornList').addEventListener('click', (e) => { const b = e.target.closest('.ausw'); if (!b) return; const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.parentElement.querySelector('input').disabled = !on; });
+const mornSave = () => {
+  const mJ = {}, ats = new Set(); let mOn = false, mAt = '', life = '07:20';
+  $('wMornList').querySelectorAll('.wmj').forEach(r => { const id = r.dataset.j, on = r.querySelector('.ausw').classList.contains('on'), t = okT(r.querySelector('input').value) ? r.querySelector('input').value : '07:20';
+    if (id === 'life') { mOn = on; life = t; if (on) { mAt = t; ats.add(t); } } else if (on) { mJ[id] = t; ats.add(t); } });
+  const names = mornRows().filter(j => j.id === 'life' ? mOn : mJ[j.id]).map(j => `${j.name.replace(' (나만)', '')} ${j.id === 'life' ? mAt : mJ[j.id]}`);
+  saveN({ mOn, mAt, mAtSet: life, mJ, mAts: [...ats], mSent: '', mSentK: {} }, names.length ? `저장했어요: ${names.join(' · ')}에 오늘 일정을 알려 줘요(같은 시각은 알림 하나로).` + needDev() : '오늘 일정 알림을 모두 껐어요.');
+};
+$('wMornSave').addEventListener('click', mornSave);
+
 $('wEditTest').addEventListener('click', () => job('test-edit', { sid: SID }, 'wNotiMsg'));
 $('wMornTest').addEventListener('click', () => job('test-morning', { sid: SID }, 'wNotiMsg'));
 $('wHolGo').addEventListener('click', () => job('holidays', {}, 'wNotiMsg'));
@@ -550,7 +574,7 @@ async function welcome(oldUser) {
     const m = $('wWelMsg'), b = $('wWelNoti'); b.disabled = true; m.className = 'wstat'; m.textContent = '알림을 켜는 중… (허용을 물으면 \'허용\'을 눌러 주세요)';
     try {
       await registerDevice(true, true); drawDev();
-      await setDoc(nref(), { on: true, mOn: true, mAt: '07:20', mAtSet: '07:20', name: myName(), updatedAt: Date.now() }, { merge: true });
+      await setDoc(nref(), { on: true, mOn: true, mAt: '07:20', mAtSet: '07:20', mAts: ['07:20'], name: myName(), updatedAt: Date.now() }, { merge: true });
       m.className = 'wstat ok'; m.textContent = '켰어요. 메뉴 → 휴대폰 알림 → \'이 기기에 바로 띄워 보기\'로 알림이 뜨는지 확인해 주세요(안 뜨면 Chrome으로 앱을 설치해 주세요). 시각은 메뉴 → 휴대폰 알림에서 바꿀 수 있어요.'; b.textContent = '켜짐';
     } catch (e) { b.disabled = false; m.className = 'wstat bad'; m.textContent = devErr(e); }
   });
