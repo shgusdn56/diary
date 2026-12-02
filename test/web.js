@@ -567,7 +567,7 @@ if (IS_TEST && CREATOR) window.__testRelease = async (badge) => {
   set('업데이트하는 중… 서버에 부탁하는 중');
   try {
     const r = await addDoc(collection(fs, 'jobs'), { kind: 'release', by: U.uid, at: Date.now() });
-    const un = onSnapshot(r, (s) => { const x = s.data(); if (!x || !x.status) return; un(); if (x.status === 'done') set('업데이트 시작됨 · 2~3분 뒤 새로고침하면 초록색으로 바뀌어요', '#1f5bc4'); else set('업데이트하지 못했어요: ' + (x.msg || ''), '#d93025'); }, () => {});
+    const un = onSnapshot(r, (s) => { const x = s.data(); if (!x || !x.status) return; un(); if (x.status === 'done') { if (window.__relWait && window.__tbBuild) window.__relWait(window.__tbBuild, Date.now()); else set('업데이트 시작됨 · 2~3분 뒤 새로고침하면 초록색으로 바뀌어요', '#1f5bc4'); } else set('업데이트하지 못했어요: ' + (x.msg || ''), '#d93025'); }, () => {});
   } catch (er) { set('올리지 못했어요: ' + (er.code || er.message), '#d93025'); }
 };
 
