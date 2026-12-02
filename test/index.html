@@ -31,6 +31,7 @@
   #scroller::-webkit-scrollbar-track, .alist::-webkit-scrollbar-track, textarea::-webkit-scrollbar-track { background: transparent; }
   html, body { margin: 0; height: 100%; background: var(--kffffff); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; font-size: 15px; }
   body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  html { overflow-x: clip; } /* 일지를 옆으로 넘기는 움직임이 화면 폭을 잠깐 넓혀서(폰) 가운데 표시들이 옆으로 밀리지 않게 */
   button { font: inherit; cursor: pointer; }
   .top { flex: 0 0 auto; background: var(--kffffff); }
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
@@ -1730,7 +1731,7 @@
   }, 20000);
 })();
 </script>
-<link rel="modulepreload" href="../shim.js?v=1796177863">
+<link rel="modulepreload" href="../shim.js?v=1796180289">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -7494,7 +7495,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const verOf = (r) => r ? `${r.d} ${r.t}` : '';
   const VERSION = verOf(RELEASES[RELEASES.length - 1]);
   // 게시 번호(v260 같은): 게시할 때마다 1씩 올라가요(bump.py) — 서식을 받은 사람도 메뉴 맨 위에서 같은 번호로 최신인지 확인해요
-  const BUILD = 497;
+  const BUILD = 498;
   const vTag = () => BUILD ? 'v' + BUILD : '';
   { const mv = document.getElementById('mVer'); if (mv && BUILD) { mv.textContent = vTag(); mv.title = '지금 쓰고 있는 서식 버전'; } }
   // 버전 글씨를 메뉴(⋯) 단추 위 여백의 한가운데로: 위(머리 영역 맨 위)~단추 위 사이 가운데, 좌우는 단추 가운데
@@ -9497,9 +9498,9 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
 })();
 </script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script>window.__WEBV = '497';</script>
-<script>window.__WEBJS = new URL("web.js?v=1796177863", location.href).href;</script>
-<script type="module" src="../shim.js?v=1796177863"></script>
+<script>window.__WEBV = '498';</script>
+<script>window.__WEBJS = new URL("web.js?v=1796180289", location.href).href;</script>
+<script type="module" src="../shim.js?v=1796180289"></script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('message', (e) => { if (e.data !== 'diary-update' || document.getElementById('wNew')) return; const b = document.createElement('button'); b.id = 'wNew'; b.type = 'button'; b.textContent = '새 버전이 있어요 · 눌러서 새로고침'; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483001;border:0;border-radius:20px;padding:10px 18px;background:#1f5bc4;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)'; b.onclick = () => location.reload(); document.body.appendChild(b); }); }</script>
 <div id="testBadge" style="position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483003;background:#e8710a;color:#fff;font:700 11px/1.4 system-ui,sans-serif;padding:3px 9px;border-radius:999px;cursor:pointer;max-width:70vw;opacity:.92;box-shadow:0 2px 6px rgba(0,0,0,.2)"><span id="tbShort">시험판</span><div id="tbFull" hidden>시험판 · 비교하는 중…</div></div>
 <script>(async () => {

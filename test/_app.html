@@ -39,6 +39,7 @@
   #scroller::-webkit-scrollbar-track, .alist::-webkit-scrollbar-track, textarea::-webkit-scrollbar-track { background: transparent; }
   html, body { margin: 0; height: 100%; background: var(--kffffff); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; font-size: 15px; }
   body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  html { overflow-x: clip; } /* 일지를 옆으로 넘기는 움직임이 화면 폭을 잠깐 넓혀서(폰) 가운데 표시들이 옆으로 밀리지 않게 */
   button { font: inherit; cursor: pointer; }
   .top { flex: 0 0 auto; background: var(--kffffff); }
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
@@ -7454,7 +7455,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const verOf = (r) => r ? `${r.d} ${r.t}` : '';
   const VERSION = verOf(RELEASES[RELEASES.length - 1]);
   // 게시 번호(v260 같은): 게시할 때마다 1씩 올라가요(bump.py) — 서식을 받은 사람도 메뉴 맨 위에서 같은 번호로 최신인지 확인해요
-  const BUILD = 497;
+  const BUILD = 498;
   const vTag = () => BUILD ? 'v' + BUILD : '';
   { const mv = document.getElementById('mVer'); if (mv && BUILD) { mv.textContent = vTag(); mv.title = '지금 쓰고 있는 서식 버전'; } }
   // 버전 글씨를 메뉴(⋯) 단추 위 여백의 한가운데로: 위(머리 영역 맨 위)~단추 위 사이 가운데, 좌우는 단추 가운데
