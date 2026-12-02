@@ -1731,7 +1731,7 @@
   }, 20000);
 })();
 </script>
-<link rel="modulepreload" href="../shim.js?v=1796181857">
+<link rel="modulepreload" href="../shim.js?v=1796181869">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
@@ -2924,7 +2924,7 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
   const GUIDE = [
     { id: 'list', t: '글머리(목록) 쓰기', at: 1796009477614, sum: '일지 칸에서 • 글머리로 목록을 쓸 때 엔터가 어떻게 동작하는지예요.', g: [
       { h: 'PC', li: ['줄이 길어 넘어가면 다음 줄이 글머리(•, 1., ☐, -) 뒤 **글자 시작 자리**에 저절로 맞춰져요 (PC·폰 보기 모두. 폰은 쓰는 동안만 칸 왼쪽부터)', '글머리(•, 1.) 줄에서 [Enter] → 다음 줄에 **같은 글머리**', '빈 글머리에서 [Enter] → **글머리를 지워요**', "빈 '-' 이어쓰기 줄에서 [Enter] → 줄은 그대로 두고 **'-'만 지워요**(목록에서 빠져나오기)", '글머리 없는 보통 문장에서 [Enter] → 글머리 없이 **그냥 줄바꿈**', '빈 줄에서 [Delete] → **그 줄만** 지워요(다음 줄 글머리는 그대로)'] },
-      { h: '폰', li: ["빈 글머리에서 엔터(글머리 줄 끝에서 엔터 두 번) → 들여 쓴 '-' **이어쓰기 줄**로 바뀌어요", "글 중간에서 엔터 → 뒤 글이 **새 글머리** 줄로 넘어가요", '거기서 한 번 더 엔터 → **목록에서 빠져나와요** (칸 첫 줄이어도 같아요)', '글머리 없는 보통 문장에서 엔터 → **그냥 줄바꿈**'] },
+      { h: '폰', li: ["빈 글머리에서 엔터(글머리 줄 끝에서 엔터 두 번) → 들여 쓴 '-' **이어쓰기 줄**로 바뀌어요", "글 중간에서 엔터 → 뒤 글이 **새 글머리** 줄로 넘어가요 — 바로 한 번 더 엔터 → 그 줄이 들여 쓴 '-' **이어쓰기 줄**로 바뀌어요", "빈 '-' 줄에서 엔터 → **목록에서 빠져나와요** (칸 첫 줄이어도 같아요)", '글머리 없는 보통 문장에서 엔터 → **그냥 줄바꿈**'] },
       { h: 'PC·폰 공통', li: ['줄 맨 앞이나 글머리 바로 뒤(글 앞)에서 엔터 → 그 줄 **위에 빈 글머리 줄**이 하나 생기고 글은 그대로 아래로 (숫자 글머리는 번호가 다시 매겨져요)', '내용 없는 빈 글머리는 **첫 줄일 때만** 칸을 나갈 때 지워져요', '둘째 줄부터는 빈 글머리도 그대로 남아요'] },
     ] },
     { id: 'note', t: '쪽지', at: 1794401000000, sum: '일지 글의 한 부분에 붙이는 쪽지예요. 아래 **메모** 칸과는 다른 기능이에요.', g: [
@@ -9508,8 +9508,8 @@ const remote = new Map(), rows = new Map(), pending = new Map(), inflight = new 
 </script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>window.__WEBV = '508';</script>
-<script>window.__WEBJS = new URL("web.js?v=1796181857", location.href).href;</script>
-<script type="module" src="../shim.js?v=1796181857"></script>
+<script>window.__WEBJS = new URL("web.js?v=1796181869", location.href).href;</script>
+<script type="module" src="../shim.js?v=1796181869"></script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('message', (e) => { if (e.data !== 'diary-update' || document.getElementById('wNew')) return; const b = document.createElement('button'); b.id = 'wNew'; b.type = 'button'; b.textContent = '새 버전이 있어요 · 눌러서 새로고침'; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483001;border:0;border-radius:20px;padding:10px 18px;background:#1f5bc4;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)'; b.onclick = () => location.reload(); document.body.appendChild(b); }); }</script>
 <div id="testBadge" style="position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483003;background:#e8710a;color:#fff;font:700 11px/1.4 system-ui,sans-serif;padding:3px 9px;border-radius:999px;cursor:pointer;max-width:70vw;opacity:.92;box-shadow:0 2px 6px rgba(0,0,0,.2)"><span id="tbShort">시험판</span><div id="tbFull" hidden>시험판 · 비교하는 중…</div></div>
 <script>(async () => {
