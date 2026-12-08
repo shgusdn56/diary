@@ -72,6 +72,8 @@ service cloud.firestore {
         && request.resource.data.lines is list && request.resource.data.lines.size() <= 40;
       allow read: if isCreator();
     }
+    // 보류했다가 지우기: 본인(안내 창)과 제작자만 읽고, 서버만 써요
+    match /purge/{u} { allow read: if signed() && (request.auth.uid == u || isCreator()); allow write: if false; }
     // 달력 연동 설정: 본인만 읽고 써요(서버가 연결 상태·캘린더 목록·마지막 결과를 같이 적어요)
     match /calcfg/{u} {
       allow read, write: if signed() && request.auth.uid == u;

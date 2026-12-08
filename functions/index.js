@@ -332,11 +332,60 @@ async function purgeUser(uid, dry) {
   }
   if (inAllow) { const names = { ...(al.get('names') || {}) }; delete names[email]; await al.ref.update({ emails: FieldValue.arrayRemove(email), names }); }
   await db.recursiveDelete(db.doc(`private/${uid}`));
-  for (const p of [`usage/${uid}`, `calcfg/${uid}`, `caltok/${uid}`, `calq/${uid}`]) await db.doc(p).delete();
+  for (const p of [`usage/${uid}`, `calcfg/${uid}`, `caltok/${uid}`, `calq/${uid}`, `purge/${uid}`]) await db.doc(p).delete();
   await db.recursiveDelete(db.doc(`adminReadsP/${uid}`)).catch(() => {});
   { const w = db.bulkWriter(); [...jobsQ.docs, ...repQ.docs].forEach((x) => w.delete(x.ref)); await w.close(); }
   if (acct) await getAuth().deleteUser(uid);
   return R;
+}
+
+// 보류했다가 지우기: purge/{uid}에 지울 날을 적고, 새 일지 허락 명단에서는 바로 빼요. 그 사람이 일지를 열면 안내 창이 떠요
+async function purgeLater(uid, days, by) {
+  const { getAuth } = require('firebase-admin/auth');
+  let email = '', name = ''; try { const u = await getAuth().getUser(uid); email = (u.email || '').toLowerCase(); name = u.displayName || ''; } catch (e) {}
+  const us = await db.doc(`usage/${uid}`).get(); if (us.exists) { email = email || String(us.get('email') || '').toLowerCase(); name = us.get('name') || name; }
+  const al = await db.doc('config/allow').get(), inAllow = !!(email && al.exists && (al.get('emails') || []).includes(email));
+  const allowName = inAllow ? ((al.get('names') || {})[email] || '') : '';
+  const due = Date.now() + days * 864e5;
+  await db.doc(`purge/${uid}`).set({ due, days, email, name, by, at: Date.now(), allow: inAllow, allowName });
+  if (inAllow) { const names = { ...(al.get('names') || {}) }; delete names[email]; await al.ref.update({ emails: FieldValue.arrayRemove(email), names }); }
+  return { due, email, name };
+}
+async function purgeCancel(uid) {
+  const d = await db.doc(`purge/${uid}`).get(); if (!d.exists) return false;
+  const x = d.data(); if (x.allow && x.email) await db.doc('config/allow').set({ emails: FieldValue.arrayUnion(x.email), ...(x.allowName ? { names: { [x.email]: x.allowName } } : {}) }, { merge: true });
+  await d.ref.delete(); return true;
+}
+async function purgeDue() {
+  const q = await db.collection('purge').where('due', '<=', Date.now()).get(), out = [];
+  for (const d of q.docs) { try { await purgeUser(d.id, false); out.push(d.id); } catch (e) { logger.error('purgeDue', d.id, e); } }
+  return out;
+}
+// 일지 용량 세기(제작자만): 일지 공간과 개인 자료를 훑어 문서 크기만 더해요(내용은 밖으로 내보내지 않고 숫자만)
+const LEAF = new Set(['days', 'photos', 'activity', 'v', 'devices', 'hist']);
+async function treeBytes(ref, acc) {
+  const add = (c, d) => { const b = Buffer.byteLength(JSON.stringify(d.data() || {})) + d.ref.path.length + 32; acc[c.id === 'days' ? 'days' : c.id === 'photos' ? 'photos' : 'etc'] += b; acc.n++; };
+  for (const c of await ref.listCollections()) {
+    if (LEAF.has(c.id)) { // 많이 쌓이는 칸: 200개씩 넘겨 가며 크기만 더해요
+      let last = null;
+      for (;;) { let q = c.orderBy('__name__').limit(200); if (last) q = q.startAfter(last); const s = await q.get(); if (s.empty) break; last = s.docs[s.docs.length - 1]; s.docs.forEach((d) => add(c, d)); if (s.size < 200) break; }
+    } else { // 그 밖(jshared·data 등): 빈 문서 아래에 일지가 들어 있기도 해서 문서 목록으로 내려가요
+      const refs = await c.listDocuments();
+      for (let i = 0; i < refs.length; i += 100) { const ds = await db.getAll(...refs.slice(i, i + 100)); ds.forEach((d) => { if (d.exists) add(c, d); }); }
+      for (const r of refs) await treeBytes(r, acc);
+    }
+  }
+  return acc;
+}
+async function journalSizes() {
+  const sp = await db.collection('spaces').get(), people = new Map(), names = new Map();
+  const us = await db.collection('usage').select('name', 'email').get(); us.docs.forEach((d) => names.set(d.id, d.get('name') || d.get('email') || ''));
+  const P = (uid) => { if (!people.has(uid)) people.set(uid, { uid, name: names.get(uid) || '이름 모름', sp: 0, days: 0, photos: 0, etc: 0, priv: 0, n: 0 }); return people.get(uid); };
+  for (const d of sp.docs) { const o = P(d.get('owner') || '?'); o.sp++; const acc = await treeBytes(d.ref, { days: 0, photos: 0, etc: 0, n: 0 }); acc.etc += Buffer.byteLength(JSON.stringify(d.data())); o.days += acc.days; o.photos += acc.photos; o.etc += acc.etc; o.n += acc.n; }
+  for (const r of await db.collection('private').listDocuments()) { const acc = await treeBytes(r, { days: 0, photos: 0, etc: 0, n: 0 }); const t = acc.days + acc.photos + acc.etc; if (!t) continue; const o = P(r.id); o.priv += t; o.days += acc.days; o.photos += acc.photos; o.etc += acc.etc - 0; o.n += acc.n; }
+  const q = await db.doc('config/quota').get(), per = q.exists ? q.get('per') || 0 : 0;
+  const list = [...people.values()].map((o) => ({ ...o, t: o.days + o.photos + o.etc })).sort((a, b) => b.t - a.t);
+  return { per, list, at: Date.now() };
 }
 
 // ── 저장 공간 몫: 무료 1GB에서 10%는 공용(접속 기록·알림 기기 등)으로 남기고, 나머지를 일지 주인(소유자) 수로 똑같이 나눠요 → config/quota
@@ -372,6 +421,7 @@ async function cleanupOld() {
 exports.holidaysDaily = onSchedule({ schedule: '10 4 * * *', timeZone: 'Asia/Seoul', retryCount: 1 }, async () => {
   try { logger.info('cleanup', await cleanupOld()); } catch (e) { logger.error('cleanup', e); }
   try { await cleanEmptySpaces(); } catch (e) { logger.error('clean', e); }
+  try { logger.info('purgeDue', await purgeDue()); } catch (e) { logger.error('purgeDue', e); }
   try { await recountQuota(); } catch (e) { logger.error('quota', e); }
   const r = await fillHolidays(); logger.info('holidays', r);
 });
@@ -479,9 +529,24 @@ exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', tim
     } else if (j.kind === 'purge-user') {
       // 사람 흔적 모두 지우기(제작자만): dry면 무엇이 몇 개인지만 알려 줘요
       const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 할 수 있어요');
-      const uid = String(j.uid || ''); if (!uid || uid === j.by) throw new Error('나 자신은 지울 수 없어요');
+      let uid = String(j.uid || '');
+      if (!uid && j.email) { // 새 일지 허락 명단에서: 메일로 계정을 찾아요. 로그인한 적이 없으면 명단에서만 빼요
+        const em = String(j.email).toLowerCase();
+        try { uid = (await require('firebase-admin/auth').getAuth().getUserByEmail(em)).uid; } catch (e) {
+          if (j.dry) { await done({ result: { name: '', email: em, own: [], mem: [], days: 0, vlog: 0, misc: [], noAcct: true }, msg: '세어 봤어요' }); return; }
+          const al = await db.doc('config/allow').get(); if (al.exists) { const names = { ...(al.get('names') || {}) }; delete names[em]; await al.ref.update({ emails: FieldValue.arrayRemove(em), names }); }
+          await done({ msg: '로그인한 적이 없어서 명단에서만 뺐어요(남은 흔적 없음)' }); return; }
+      }
+      if (!uid || uid === j.by) throw new Error('나 자신은 지울 수 없어요');
+      if (!j.dry && +j.days > 0) { const r = await purgeLater(uid, Math.min(365, Math.round(+j.days)), j.by); await done({ result: r, msg: `${Math.round(+j.days)}일 뒤에 지우도록 해 두었어요` }); return; }
       const r = await purgeUser(uid, !!j.dry);
       await done({ result: r, msg: j.dry ? '세어 봤어요' : `${r.name || r.email || '그 사람'}의 흔적을 모두 지웠어요` });
+    } else if (j.kind === 'purge-cancel') {
+      const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 할 수 있어요');
+      await done({ msg: (await purgeCancel(String(j.uid || ''))) ? '지우기를 취소했어요(새 일지 허락 명단도 되돌렸어요)' : '보류 중인 지우기가 없어요' });
+    } else if (j.kind === 'jsizes') {
+      const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 볼 수 있어요');
+      const r = await journalSizes(); await done({ result: r, msg: '세어 봤어요' });
     } else if (j.kind === 'cal-connect') {
       // 달력 연동: 화면이 받아 온 Google 허락 코드를 바꿔 보관하고, 코드는 바로 지워요
       const r = await gcal.connect(j.by, String(j.code || ''));
