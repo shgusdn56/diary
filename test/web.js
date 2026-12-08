@@ -1175,6 +1175,10 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wchd small { font-weight: 400; font-size: 11.5px; color: var(--mute, #6b7385); }
 #wCalModal .wchd > i { flex: none; width: 57px; display: flex; justify-content: flex-end; font-style: normal; }
 #wCalModal .wchd .wcq { margin: 0; width: 24px; height: 24px; min-width: 24px; line-height: 22px; }
+#wCalModal select.wccal { border-left: 5px solid var(--cc, transparent) !important; background-color: var(--ccb, transparent) !important; font-weight: 600; }
+#wCalModal select.wccal.off { border-left-color: var(--k9fb2d4, #c9d3e6) !important; font-weight: 400; }
+#wCalModal .wcrule button.wcdrag { color: var(--blue, #1f5bc4); border-color: rgba(31,91,196,.35); background: rgba(31,91,196,.07); }
+#wCalModal .wcrule button[data-x] { color: #d93025; border-color: rgba(217,48,37,.35); background: rgba(217,48,37,.06); }
 #wCalModal .wcsep { border-top: 1px solid var(--line, #e3e7ee); margin: 8px 0 4px; }
 #wCalModal .wcqrow label.chk { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 6px 0 0; }
 #wCalModal .wcqrow label.chk input { width: 18px; height: 18px; margin: 0; }
@@ -1247,7 +1251,12 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   const prim = () => (cals().find((c) => c.p) || {}).id || '';
   const optHtml = (v) => `<option value="">넣지 않기</option>` + cals().map((c) => `<option value="${esc(c.id)}"${c.id === v ? ' selected' : ''}>${esc(c.p ? '기본 캘린더' : c.n)}</option>`).join('')
     + (v && !cals().some((c) => c.id === v) ? `<option value="${esc(v)}" selected>(없어진 캘린더)</option>` : '');
-  const paintSel = (s) => s.classList.toggle('off', !s.value);
+  // 캘린더 칸은 그 캘린더의 Google 색으로 왼쪽 띠와 옅은 바탕을 칠해 구분해요
+  const paintSel = (s) => {
+    s.classList.toggle('off', !s.value); s.classList.add('wccal');
+    const c = s.value ? ((cals().find((x) => x.id === s.value) || {}).c || '#1f5bc4') : '';
+    s.style.setProperty('--cc', c || 'transparent'); s.style.setProperty('--ccb', c ? c + '1f' : 'transparent');
+  };
   // 처음 연결했을 때 미리 채워 두는 값(캘린더 이름을 보고) — 저장 전에 얼마든지 바꿀 수 있어요
   function defaults() {
     const cs = cals(), find = (re) => (cs.find((c) => !c.p && re.test(c.n)) || {}).id || '';
