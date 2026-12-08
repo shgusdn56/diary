@@ -1040,7 +1040,8 @@ onSnapshot(nref(), () => ftKick(), () => {});
 .wjs .wlr em { font-style: normal; font-weight: 700; color: var(--blue, #1f5bc4); margin-left: 4px; } .wjs .wlr { padding: 8px 12px; } .wjs .wjsum { border-top-style: solid; background: var(--blue-l, #e8f0fe); }
 .wft { padding: 0 12px 6px 14px; font-size: 12.5px; line-height: 1.7; color: var(--txt, #1f2329); } .won { color: #188038; font-weight: 700; }
 .wtag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: #e6f4ea; color: #188038; } .wtag.bad { background: #fef0e1; color: #e8710a; }
-.wsum .wlr:first-of-type { border-top-style: solid; }
+.wsl > summary { list-style: none; cursor: pointer; } .wsl > summary::-webkit-details-marker { display: none; } .wsl > summary span::after { content: '›'; display: inline-block; margin-left: 6px; width: 8px; text-align: center; transition: transform .15s; } .wsl[open] > summary span::after { transform: rotate(90deg); }
+.wsl:first-of-type > summary { border-top-style: solid; } .wsn { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 12px 9px; } .wsn span { font-size: 12.5px; background: var(--blue-l, #e8f0fe); color: var(--blue-d, #174ea6); border-radius: 999px; padding: 2px 9px; } .wsn i { font-style: normal; font-size: 11px; } .wsn em { font-style: normal; font-size: 12.5px; color: var(--mute, #6b7385); }
 .wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
@@ -1105,12 +1106,17 @@ onSnapshot(nref(), () => ftKick(), () => {});
       // 맨 위 모아 보기: 전체 몇 명 중 달력 연동·알림을 쓰는 사람
       const all = u.docs.map((d) => d.data()), n = all.length, cnt = (fn) => all.filter(fn).length;
       const sm = $('wVlSum'); sm.hidden = !n;
-      sm.innerHTML = `<div class="wugh"><span style="flex:none">모아 보기</span><small>전체 ${n}명 · 켜 둔 기능은 새 버전으로 연 사람만 세요(${cnt((x) => x.ft)}명)</small></div>`
-        + [['달력 연동', cnt((x) => x.ft && x.ft.cal === 'on') + '명' + (cnt((x) => x.ft && x.ft.cal === 'bad') ? ` · 연결 풀림 ${cnt((x) => x.ft && x.ft.cal === 'bad')}명` : '')],
-          ['휴대폰 알림 받음', cnt((x) => Object.values(x.devs || {}).some((d) => d.push === true)) + '명'],
-          ['수정 알림', cnt((x) => x.ft && x.ft.edit) + '명'], ['오늘 일정 알림', cnt((x) => x.ft && x.ft.morn) + '명'],
-          ['PDF 백업(주인)', cnt((x) => x.ft && x.ft.pdf) + '명'], ['최신 버전(v' + BUILD_NOW + ')', cnt((x) => (x.b || 0) >= BUILD_NOW) + '명'], ['7일 안에 연 사람', cnt((x) => Date.now() - (x.at || 0) < 7 * 864e5) + '명']]
-          .map(([l, r]) => `<div class="wlr"><b>${l}</b><span>${r}</span></div>`).join('');
+      const nm = (x) => esc(x.name || x.email || '이름 모름'), F = (x) => x.ft || {};
+      // 줄을 누르면 해당하는 사람 이름이 펼쳐져요
+      const line = (l, fn, extra) => { const xs = all.filter(fn).sort((a, b) => (b.at || 0) - (a.at || 0));
+        return `<details class="wsl"><summary class="wlr"><b>${l}</b><span>${xs.length}명${extra || ''}</span></summary><div class="wsn">${xs.length ? xs.map((x) => `<span>${nm(x)}${extra && F(x).cal === 'bad' ? ' <i class="wold">풀림</i>' : ''}</span>`).join('') : '<em>없어요</em>'}</div></details>`; };
+      const bad = cnt((x) => F(x).cal === 'bad');
+      sm.innerHTML = `<div class="wugh"><span style="flex:none">모아 보기</span><small>전체 ${n}명 · 켜 둔 기능은 새 버전으로 연 사람만 세요(${cnt((x) => x.ft)}명) · 누르면 누군지 보여요</small></div>`
+        + line('달력 연동', (x) => F(x).cal === 'on' || F(x).cal === 'bad', bad ? ` · 연결 풀림 ${bad}명` : '')
+        + line('휴대폰 알림 받음', (x) => Object.values(x.devs || {}).some((d) => d.push === true))
+        + line('수정 알림', (x) => F(x).edit) + line('오늘 일정 알림', (x) => F(x).morn) + line('PDF 백업(주인)', (x) => F(x).pdf)
+        + line('최신 버전(v' + BUILD_NOW + ')', (x) => (x.b || 0) >= BUILD_NOW) + line('7일 안에 연 사람', (x) => Date.now() - (x.at || 0) < 7 * 864e5)
+        + line('새 버전을 아직 안 연 사람', (x) => !x.ft);
       $('wVlBody').querySelectorAll('.wup').forEach((el) => el.addEventListener('toggle', () => { if (el.open) personLog(el.dataset.sid, el.dataset.uid, el.querySelector('.wplog')); }));
       say('wVlMsg', '');
     } catch (er) { say('wVlMsg', '불러오지 못했어요: ' + (er.code || er.message), true); }
