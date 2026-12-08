@@ -36,12 +36,12 @@ service cloud.firestore {
     match /jobs/{j} {
       allow read: if signed() && resource.data.by == request.auth.uid;
       allow create: if signed() && request.resource.data.by == request.auth.uid
-        && request.resource.data.keys().hasOnly(['kind', 'sid', 'by', 'at', 'test', 'to', 'code'])
+        && request.resource.data.keys().hasOnly(['kind', 'sid', 'by', 'at', 'test', 'to', 'code', 'uid', 'email', 'dry', 'days'])
         && ((request.resource.data.kind in ['test-edit', 'test-morning'] && role(request.resource.data.sid) != '')
           || (request.resource.data.kind in ['cal-connect', 'cal-cals', 'cal-sync', 'cal-clear', 'cal-off'])
           || (request.resource.data.kind == 'pdf' && request.resource.data.test == true && space(request.resource.data.sid).owner == request.auth.uid)
           || (request.resource.data.kind == 'invite' && space(request.resource.data.sid).owner == request.auth.uid && request.resource.data.to in space(request.resource.data.sid).members)
-          || (request.resource.data.kind in ['holidays', 'release', 'broadcast', 'jstats'] && isCreator())
+          || (request.resource.data.kind in ['holidays', 'release', 'broadcast', 'jstats', 'jsizes', 'purge-user', 'purge-cancel'] && isCreator())
           || (request.resource.data.kind == 'allow-invite' && isCreator() && request.resource.data.to in get(/databases/$(database)/documents/config/allow).data.emails));
     }
     // 들어온 기록: 구성원이 일지를 열 때 자기 것만 남기고, 읽기는 그 일지의 주인만(7일 지나면 서버가 지워요)
