@@ -1171,8 +1171,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
       <div class="wch">일정 줄 — 이 낱말이 들어간 줄은 정한 캘린더로 (위에서부터 처음 맞는 규칙 하나만, '넣지 않기'는 캘린더에 안 넣어요)</div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
       <div class="wcr"><span>그 밖에 시각이 적힌 줄</span><select data-k="timed"></select></div>
-      <div class="wcr"><span>그 밖에 시각이 없는 줄<br><small style="color:var(--mute,#6b7385)">하루 종일 일정으로</small></span><select data-k="untimed"></select></div>
-      <div class="wcsub" style="border-top:1px solid var(--line,#e3e7ee);padding-top:8px">시작 시각만 적혀 있으면 <select id="wCalDur" aria-label="일정 길이"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select> 일정으로</div>
+      <div class="wcr"><span>그 밖에 시각이 없는 줄</span><select data-k="untimed"></select></div>
+      <div class="wcsub" style="border-top:1px solid var(--line,#e3e7ee);padding-top:8px">시각이 없는 줄은 <select id="wCalUat" aria-label="시각이 없는 줄을 넣을 때"><option value="">하루 종일 일정으로</option><option value="05:00">오전 5시</option><option value="05:30">오전 5시 30분</option><option value="06:00">오전 6시</option><option value="06:30">오전 6시 30분</option><option value="07:00">오전 7시</option><option value="07:30">오전 7시 30분</option><option value="08:00">오전 8시</option><option value="08:30">오전 8시 30분</option><option value="09:00">오전 9시</option><option value="09:30">오전 9시 30분</option><option value="10:00">오전 10시</option><option value="10:30">오전 10시 30분</option><option value="11:00">오전 11시</option><option value="11:30">오전 11시 30분</option><option value="12:00">오후 12시</option><option value="12:30">오후 12시 30분</option><option value="13:00">오후 1시</option><option value="13:30">오후 1시 30분</option><option value="14:00">오후 2시</option><option value="14:30">오후 2시 30분</option><option value="15:00">오후 3시</option><option value="15:30">오후 3시 30분</option><option value="16:00">오후 4시</option><option value="16:30">오후 4시 30분</option><option value="17:00">오후 5시</option><option value="17:30">오후 5시 30분</option><option value="18:00">오후 6시</option><option value="18:30">오후 6시 30분</option><option value="19:00">오후 7시</option><option value="19:30">오후 7시 30분</option><option value="20:00">오후 8시</option><option value="20:30">오후 8시 30분</option><option value="21:00">오후 9시</option><option value="21:30">오후 9시 30분</option><option value="22:00">오후 10시</option><option value="22:30">오후 10시 30분</option><option value="23:00">오후 11시</option><option value="23:30">오후 11시 30분</option></select> <span id="wCalUatTail" hidden>일정으로</span></div>
+      <div class="wcsub">시작 시각만 적혀 있으면 <select id="wCalDur" aria-label="일정 길이"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select> 일정으로</div>
       <label class="chk wcsub"><input type="checkbox" id="wCalCancel"> '- 취소'가 붙은 줄은 넣지 않기</label></div>
     <div class="aur" style="margin-top:10px"><button type="button" class="go" id="wCalSave" style="border:0;background:var(--blue,#1f5bc4);color:#fff;border-radius:8px;padding:6px 14px;font-weight:700">저장하고 맞추기</button><button type="button" class="autest" id="wCalNow" title="앞 7일·뒤 90일을 지금 다시 맞춰요">지금 맞추기</button><button type="button" class="autest wdanger" id="wCalClear">넣은 일정 모두 지우기</button></div>
     <div class="wst" id="wCalSt"></div>
@@ -1244,7 +1245,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     const sel = (k, val) => { const s = $('wCalModal').querySelector(`select[data-k="${k}"]`); s.innerHTML = optHtml(val); paintSel(s); };
     const W = v('work') || {}; sel('work', W.cal || ''); $('wCalRen').value = W.ren || ''; $('wCalSkip').value = W.skip || '';
     sel('memo', (v('memo') || {}).cal || ''); sel('timed', v('timed') || ''); sel('untimed', v('untimed') || '');
-    $('wCalDur').value = String(v('dur') || 60); $('wCalCancel').checked = v('cancel') !== false;
+    $('wCalDur').value = String(v('dur') || 60); $('wCalUat').value = v('uat') || ''; $('wCalUatTail').hidden = !$('wCalUat').value; $('wCalCancel').checked = v('cancel') !== false;
     rules = (Array.isArray(cfg.rules) ? cfg.rules : D.rules).map((r) => ({ ...r })); drawRules();
     $('wCalWorkOpt').hidden = !(W.cal);
     drawn = true;
@@ -1255,10 +1256,10 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     const mine = [...$('wCalJs').querySelectorAll('input:checked')].map((i) => i.value);
     const js = [...(Array.isArray(cfg.js) ? cfg.js : []).filter((k) => !k.startsWith(SID + '|')), ...mine];
     const all = [...new Set([...(Array.isArray(cfg.jsAll) ? cfg.jsAll : []), ...(Array.isArray(cfg.js) ? cfg.js : []), ...js])];
-    return { js, jsAll: all, work: { cal: q('work'), ren: $('wCalRen').value.trim(), skip: $('wCalSkip').value.trim() }, memo: { cal: q('memo') }, rules: rules.filter((r) => r.kw), timed: q('timed'), untimed: q('untimed'), dur: +$('wCalDur').value || 60, cancel: $('wCalCancel').checked, at: Date.now() };
+    return { js, jsAll: all, work: { cal: q('work'), ren: $('wCalRen').value.trim(), skip: $('wCalSkip').value.trim() }, memo: { cal: q('memo') }, rules: rules.filter((r) => r.kw), timed: q('timed'), untimed: q('untimed'), dur: +$('wCalDur').value || 60, uat: $('wCalUat').value, cancel: $('wCalCancel').checked, at: Date.now() };
   }
   onSnapshot(ref(), (s) => { const was = !!(cfg.conn && !cfg.conn.bad); cfg = s.exists() ? s.data() : {}; if (!$('wCalModal').classList.contains('on')) return; const now = !!(cfg.conn && !cfg.conn.bad); if (!drawn || was !== now) draw(); else drawStatus(); }, () => {});
-  $('wCalModal').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') paintSel(e.target); if (e.target.dataset && e.target.dataset.k === 'work') $('wCalWorkOpt').hidden = !e.target.value; });
+  $('wCalModal').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') paintSel(e.target); if (e.target.id === 'wCalUat') $('wCalUatTail').hidden = !e.target.value; if (e.target.dataset && e.target.dataset.k === 'work') $('wCalWorkOpt').hidden = !e.target.value; });
   $('wCalAdd').addEventListener('click', () => { readRules(); rules.push({ kw: '', cal: prim() }); drawRules(); const ins = $('wCalRules').querySelectorAll('input'); pick(ins[ins.length - 1]); });
   $('wCalRules').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; readRules(); const i = +b.closest('.wcrule').dataset.i; if (b.hasAttribute('data-x')) rules.splice(i, 1); else if (b.hasAttribute('data-up') && i > 0) [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]]; drawRules(); });
   // 좁은 입력 칸 대신 창에서 넉넉하게 쓰기(누르면 창이 떠요). 쉼표·줄바꿈 모두 낱말 구분으로 받아요
