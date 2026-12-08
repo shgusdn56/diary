@@ -1154,6 +1154,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 <div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2>
   <p class="note">일지에 적은 근무·메모·일정을 <b>내 Google 캘린더</b>에 넣어요. 일지를 고치거나 '내일로' 옮기거나 '- 완료'를 붙이면 1~2분 안에 캘린더도 따라 바뀌어요(앱을 닫아 둬도). 같이 쓰는 분은 각자 켜야 그분 캘린더에 들어가요.</p>
   <div class="aubox"><div class="auh"><b>Google 캘린더</b></div><p class="wstat" id="wCalConnSt"></p>
+    <ol class="wstat" id="wCalHelp" style="margin:2px 0 8px;padding-left:18px;line-height:1.55"><li><b>Google에서 확인하지 않은 앱</b> 화면이 나오면 <b>고급</b>(또는 고급 설정) → 맨 아래 <b>shgusdn56.github.io(으)로 이동</b>을 눌러요 — 생활일지가 아직 Google 심사를 받지 않아서 나오는 화면이에요</li><li>캘린더 권한 <b>체크 칸을 모두 체크</b>하고 계속을 눌러요</li><li>돌아오면 <b>사용하기</b>를 켜고 <b>저장하고 맞추기</b></li></ol>
     <div class="aur"><button type="button" class="go" id="wCalLink">연결하기</button><button type="button" class="autest" id="wCalUnlink" hidden>연결 끊기</button></div></div>
   <div id="wCalSet">
     <div class="aubox"><div class="auh"><b>사용하기</b>${sw('wCalSw', '달력 연동 사용하기')}</div><p class="wstat" id="wCalLast"></p></div>
@@ -1220,8 +1221,8 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   function drawStatus() {
     const c = cfg.conn, ok = !!(c && !c.bad);
     $('wCalConnSt').className = 'wstat' + (ok ? ' ok' : c && c.bad ? ' bad' : '');
-    $('wCalConnSt').textContent = ok ? `${c.email || 'Google 계정'}에 연결돼 있어요` : c && c.bad ? '연결이 풀렸어요. 다시 연결해 주세요.' : '연결하면 Google이 캘린더 일정을 넣어도 되는지 물어요. 체크 칸이 있으면 모두 체크해 주세요.';
-    $('wCalLink').textContent = ok ? '다시 연결' : '연결하기'; $('wCalLink').className = ok ? 'autest' : 'go';
+    $('wCalConnSt').textContent = ok ? `${c.email || 'Google 계정'}에 연결돼 있어요` : c && c.bad ? '연결이 풀렸어요. 다시 연결해 주세요.' : '연결하기를 누르면 Google 창이 떠요. 이렇게 해 주세요.';
+    $('wCalHelp').hidden = !!ok; $('wCalLink').textContent = ok ? '다시 연결' : '연결하기'; $('wCalLink').className = ok ? 'autest' : 'go';
     $('wCalUnlink').hidden = !c; $('wCalSet').hidden = !ok;
     setSw('wCalSw', cfg.on === true);
     const L = cfg.last; $('wCalLast').className = 'wstat' + (L && L.err ? ' bad' : '');
