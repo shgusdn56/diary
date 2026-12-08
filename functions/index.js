@@ -15,10 +15,12 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const { syncHol } = require('./holidays-base');
 const { buildHtml, renderPdf, seoulNow, prevMonth, stripTags } = require('./pdf');
+const gcalMod = require('./gcal');
 
 initializeApp();
 const db = getFirestore();
 setGlobalOptions({ region: process.env.FN_REGION || 'asia-northeast3', maxInstances: 2 });
+const gcal = gcalMod(db, logger);
 
 const SITE = 'https://shgusdn56.github.io/diary/';
 // 전체 알림 안내 문구(한 번씩만 보내요)
@@ -435,6 +437,20 @@ exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', tim
       // 일지 개수 통계(제작자만): 사람마다 일지가 몇 개인지 개수만 세요. 일지 내용·일지 이름은 읽지 않아요(서버 계정이라 '관리자 열람' 알림도 안 가요)
       const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 볼 수 있어요');
       const r = await journalStats(j.by); await done({ msg: r.msg, result: r.res });
+    } else if (j.kind === 'cal-connect') {
+      // 달력 연동: 화면이 받아 온 Google 허락 코드를 바꿔 보관하고, 코드는 바로 지워요
+      const r = await gcal.connect(j.by, String(j.code || ''));
+      await ref.update({ code: FieldValue.delete() }).catch(() => {});
+      await done({ msg: `${r.email || 'Google 계정'}에 연결했어요 · 넣을 수 있는 캘린더 ${r.n}개` });
+    } else if (j.kind === 'cal-cals') {
+      const c = await gcal.calendars(j.by); await done({ msg: `캘린더 ${c.length}개를 불러왔어요` });
+    } else if (j.kind === 'cal-sync') {
+      const r = await gcal.syncAll(j.by, 7, 90);
+      await done({ msg: r.skipped || (r.none ? '연동할 일지를 골라 주세요' : `맞췄어요 · 새로 ${r.add} · 고침 ${r.upd + r.mv} · 지움 ${r.del}` + (r.errs.length ? ` · 못한 것: ${r.errs[0]}` : '')) });
+    } else if (j.kind === 'cal-clear') {
+      const n = await gcal.clearAll(j.by); await done({ msg: `달력에 넣은 일정 ${n}개를 지웠어요` });
+    } else if (j.kind === 'cal-off') {
+      await gcal.disconnect(j.by); await done({ msg: 'Google 캘린더 연결을 끊었어요. 이미 넣은 일정은 그대로 있어요.' });
     } else await done({ status: 'error', msg: '알 수 없는 작업' });
   } catch (e) {
     logger.error('job', j.kind, e);
@@ -501,3 +517,14 @@ global.__adminReadAlert = adminReadAlert; // 시험용(배포 대상 아님)
 
 // ── 생활일지 버디: Claude 앱 커스텀 커넥터(원격 MCP 서버) — 말로 일지 보기·찾기·더하기·고치기·지우기 (자세한 건 mcp.js)
 exports.diaryMcp = onRequest({ invoker: 'public', memory: '256MiB', timeoutSeconds: 60, concurrency: 20 }, require('./mcp')(db));
+
+// ── 달력 연동(gcal.js): 일지가 바뀌면 연동하는 사람의 대기열에, 1분마다 한꺼번에 맞추고, 매일 새벽 앞으로 두 달을 다시 맞춰요
+const calBA = (ev) => [ev.data.before.exists ? ev.data.before.data() : null, ev.data.after.exists ? ev.data.after.data() : null];
+exports.calDayLife = onDocumentWritten('spaces/{sid}/days/{date}', (ev) => gcal.onDay(ev.params.sid, 'life', ev.params.date, ...calBA(ev)));
+exports.calDayShared = onDocumentWritten('spaces/{sid}/jshared/{jid}/days/{date}', (ev) => gcal.onDay(ev.params.sid, ev.params.jid, ev.params.date, ...calBA(ev)));
+exports.calDayPrivate = onDocumentWritten('private/{uid}/{ss}/{jj}/days/{date}', (ev) => {
+  const { uid, ss, jj, date } = ev.params; if (!/^s_/.test(ss) || !/^j_/.test(jj)) return null;
+  return gcal.onDay(ss.slice(2), jj.slice(2), date, ...calBA(ev), uid);
+});
+exports.calTick = onSchedule({ schedule: '* * * * *', timeZone: 'Asia/Seoul', memory: '256MiB', timeoutSeconds: 300, retryCount: 0 }, () => gcal.drain());
+exports.calDaily = onSchedule({ schedule: '40 4 * * *', timeZone: 'Asia/Seoul', memory: '256MiB', timeoutSeconds: 540, retryCount: 0 }, () => gcal.daily());
