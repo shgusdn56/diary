@@ -103,14 +103,14 @@ module.exports = (db, logger) => {
     const items = [];
     for (const raw of clean(day.log).split('\n')) {
       const l = raw.replace(/\s+$/, ''); if (!l.trim()) continue;
-      if (/^\s*-/.test(l)) { if (items.length) items[items.length - 1].subs.push(l.trim()); continue; }
+      if (/^\s*[-–—]/.test(l)) { if (items.length) items[items.length - 1].subs.push(l.trim()); continue; }
       const title = l.trim().replace(/^(•|☐|☑|\d+\.)\s*/, '').trim(); if (!title) continue;
       items.push({ title, subs: [] });
     }
     const rules = Array.isArray(cfg.rules) ? cfg.rules : [], dur = Math.max(10, Math.min(600, +cfg.dur || 60)), seen = {};
     const um = /^(\d{1,2}):(\d{2})$/.exec(String(cfg.uat || '')), uat = um && +um[1] < 24 && +um[2] < 60 ? +um[1] * 60 + +um[2] : null;
     for (const it of items) {
-      if (cfg.cancel !== false && (/[-–]\s*취소\s*$/.test(it.title) || it.subs.some((s) => /^-\s*취소\s*$/.test(s)))) continue;
+      if (cfg.cancel !== false && (/[-–—]\s*취소\s*$/.test(it.title) || it.subs.some((s) => /^[-–—]\s*취소\s*$/.test(s)))) continue;
       const low = it.title.toLowerCase(); let cal;
       if (listOf(cfg.exc).some((k) => low.includes(k.toLowerCase()))) continue; // 넣지 않을 낱말
       for (const r of rules) if (r && listOf(r.kw).some((k) => low.includes(k.toLowerCase()))) { cal = r.cal || ''; break; }
