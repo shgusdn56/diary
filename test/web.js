@@ -1163,7 +1163,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wcf > select, #wCalModal .wcf > input.tin, #wCalModal .wcrule input.tin, #wCalModal .wcrule select { flex: 1 1 0; min-width: 0; max-width: none; width: auto; height: 38px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); font: inherit; font-size: 14px; background: var(--kffffff, #fff); color: inherit; margin: 0; }
 #wCalModal .wcrule { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
 #wCalModal .wcrule button { flex: none; width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--mute, #6b7385); font: inherit; font-size: 14px; cursor: pointer; }
-#wCalModal .wcrule button.ph { visibility: hidden; }
+#wCalModal .wcrule button.wcdrag { cursor: grab; touch-action: none; font-size: 18px; user-select: none; -webkit-user-select: none; }
+#wCalModal .wcrule.drag { position: relative; z-index: 2; background: var(--kffffff, #fff); box-shadow: 0 6px 18px rgba(0,0,0,.18); border-radius: 12px; opacity: .97; }
+#wCalModal .wcrule.drag button.wcdrag { cursor: grabbing; border-color: var(--blue, #1f5bc4); color: var(--blue, #1f5bc4); }
 #wCalModal .wcadd { width: 100%; height: 38px; border-radius: 10px; border: 1px dashed var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 14px; cursor: pointer; margin: 4px 0 2px; }
 #wCalModal .wch { border-top: 0; padding: 8px 0 4px; }
 #wCalModal .wch b { color: var(--ink, #1d2433); }
@@ -1199,7 +1201,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
       <div class="wcf"><span>캘린더</span><select data-k="memo"></select></div></div>
     <div class="aubox"><div class="auh"><b>일정 줄</b></div>
       <div class="wcf"><span>제외</span><input class="tin wcpick" id="wCalExc" placeholder="예) 보강, 대근" readonly></div>
-      <div class="wch"><b>규칙</b> · 이 낱말이 들어간 일정은 고른 캘린더로 가요. 두 규칙에 다 맞으면 위에 있는 규칙을 따라요(↑로 순서 바꾸기).</div>
+      <div class="wch"><b>규칙</b> · 이 낱말이 들어간 일정은 고른 캘린더로 가요. 두 규칙에 다 맞으면 위에 있는 규칙을 따라요(≡를 끌어서 순서 바꾸기).</div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
       <div class="wcsep"></div>
       <div class="wcf"><span>그 밖의 줄</span><select data-k="other" aria-label="규칙에 안 맞는 줄을 넣을 캘린더"></select></div>
@@ -1261,7 +1263,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   getDoc(doc(fs, `spaces/${SID}/meta/settings`)).then((x) => { const L = x.exists() && Array.isArray(x.data().labels) ? x.data().labels : []; const l = L.length ? String(L[L.length - 1].label || '') : ''; memoLbl = l.replace(/[^\p{L}\p{N}]/gu, ''); if (memoLbl === '메모') memoLbl = ''; }).catch(() => {});
   const jrows = () => (typeof mornRows === 'function' ? mornRows() : [{ id: 'life', name: '생활일지' }]);
   function drawRules() {
-    $('wCalRules').innerHTML = rules.map((r, i) => `<div class="wcrule" data-i="${i}"><input class="tin wcpick" value="${esc(r.kw || '')}" placeholder="낱말 (눌러서 쓰기)" readonly><select>${optHtml(r.cal || '')}</select>${i ? '<button type="button" data-up title="위로(먼저 따르기)">↑</button>' : '<button type="button" class="ph" tabindex="-1" aria-hidden="true">↑</button>'}<button type="button" data-x title="빼기">✕</button></div>`).join('');
+    $('wCalRules').innerHTML = rules.map((r, i) => `<div class="wcrule" data-i="${i}"><input class="tin wcpick" value="${esc(r.kw || '')}" placeholder="낱말 (눌러서 쓰기)" readonly><select>${optHtml(r.cal || '')}</select><button type="button" class="wcdrag" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">≡</button><button type="button" data-x title="빼기">✕</button></div>`).join('');
     $('wCalRules').querySelectorAll('select').forEach(paintSel);
   }
   function readRules() { rules = [...$('wCalRules').querySelectorAll('.wcrule')].map((d) => ({ kw: d.querySelector('input').value.trim(), cal: d.querySelector('select').value })); }
@@ -1303,6 +1305,23 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   $('wCalModal').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') paintSel(e.target); if (e.target.dataset && e.target.dataset.k === 'work') $('wCalWorkOpt').hidden = !e.target.value; });
   $('wCalAdd').addEventListener('click', () => { readRules(); rules.push({ kw: '', cal: prim() }); drawRules(); const ins = $('wCalRules').querySelectorAll('input'); pick(ins[ins.length - 1]); });
   $('wCalRules').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; readRules(); const i = +b.closest('.wcrule').dataset.i; if (b.hasAttribute('data-x')) rules.splice(i, 1); else if (b.hasAttribute('data-up') && i > 0) [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]]; drawRules(); });
+  // ≡를 끌어서 규칙 순서 바꾸기(손가락·마우스 모두)
+  $('wCalRules').addEventListener('pointerdown', (e) => {
+    const h = e.target.closest && e.target.closest('button.wcdrag'); if (!h) return;
+    e.preventDefault(); const box = $('wCalRules'), row = h.closest('.wcrule'); let y0 = e.clientY, moved = false;
+    row.classList.add('drag'); try { h.setPointerCapture(e.pointerId); } catch (er) {}
+    const sheet = box.closest('.sheet');
+    const mv = (ev) => {
+      const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`;
+      const rows = [...box.querySelectorAll('.wcrule')], k = rows.indexOf(row), r = row.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const prev = rows[k - 1], next = rows[k + 1];
+      if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { const before = row.getBoundingClientRect().top; box.insertBefore(row, prev); y0 += row.getBoundingClientRect().top - before; moved = true; row.style.transform = `translateY(${ev.clientY - y0}px)`; }
+      else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) { const before = row.getBoundingClientRect().top; box.insertBefore(next, row); y0 += row.getBoundingClientRect().top - before; moved = true; row.style.transform = `translateY(${ev.clientY - y0}px)`; }
+      if (sheet) { const sr = sheet.getBoundingClientRect(); if (ev.clientY < sr.top + 40) sheet.scrollTop -= 8; else if (ev.clientY > sr.bottom - 40) sheet.scrollTop += 8; }
+    };
+    const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); row.classList.remove('drag'); row.style.transform = ''; if (moved) { readRules(); drawRules(); } };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  });
   // 좁은 입력 칸 대신 창에서 넉넉하게 쓰기(누르면 창이 떠요). 쉼표·줄바꿈 모두 낱말 구분으로 받아요
   const KW = {
     wCalRen: ['근무 규칙', '일지에 적힌 근무 글자를 캘린더에서 다른 이름으로 바꿔요. 예) 당=당번, 야=야간 (쉼표나 줄바꿈으로 나눠요)'],
