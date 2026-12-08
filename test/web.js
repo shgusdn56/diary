@@ -1175,8 +1175,8 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wchd small { font-weight: 400; font-size: 11.5px; color: var(--mute, #6b7385); }
 #wCalModal .wchd > i { flex: none; width: 57px; display: flex; justify-content: flex-end; font-style: normal; }
 #wCalModal .wchd .wcq { margin: 0; width: 24px; height: 24px; min-width: 24px; line-height: 22px; }
-#wCalModal select.wccal { border-left: 5px solid var(--cc, transparent) !important; background-color: var(--ccb, transparent) !important; font-weight: 600; }
-#wCalModal select.wccal.off { border-left-color: var(--k9fb2d4, #c9d3e6) !important; font-weight: 400; }
+#wCalModal select.wccal { background-color: var(--ccb, transparent) !important; font-weight: 600; }
+#wCalModal select.wccal.off { font-weight: 400; }
 #wCalModal .wcrule button.wcdrag { color: var(--blue, #1f5bc4); border-color: rgba(31,91,196,.35); background: rgba(31,91,196,.07); }
 #wCalModal .wcrule button[data-x] { color: #d93025; border-color: rgba(217,48,37,.35); background: rgba(217,48,37,.06); }
 #wCalModal .wcsep { border-top: 1px solid var(--line, #e3e7ee); margin: 8px 0 4px; }
