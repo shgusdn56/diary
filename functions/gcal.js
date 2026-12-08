@@ -112,6 +112,7 @@ module.exports = (db, logger) => {
     for (const it of items) {
       if (cfg.cancel !== false && (/[-–]\s*취소\s*$/.test(it.title) || it.subs.some((s) => /^-\s*취소\s*$/.test(s)))) continue;
       const low = it.title.toLowerCase(); let cal;
+      if (listOf(cfg.exc).some((k) => low.includes(k.toLowerCase()))) continue; // 넣지 않을 낱말
       for (const r of rules) if (r && listOf(r.kw).some((k) => low.includes(k.toLowerCase()))) { cal = r.cal || ''; break; }
       let tm = timeOf(it.title, dur);
       if (cal === undefined) cal = tm ? cfg.timed : cfg.untimed;
