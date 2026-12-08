@@ -1157,6 +1157,21 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wst:empty { display: none; } #wCalModal .wst { margin-top: 8px; }
 #wCalModal .wcoff { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 4px; padding-top: 10px; border-top: 1px dashed var(--line, #e3e7ee); font-size: 12.5px; color: var(--mute, #6b7385); }
 #wCalModal .wcoff button { border: 1px solid rgba(217,48,37,.35); background: transparent; border-radius: 16px; height: 30px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+#wCalModal .wcf { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; }
+#wCalModal .wcf > span { flex: 0 0 84px; line-height: 1.3; }
+#wCalModal .wcf > span small { display: block; font-size: 11.5px; color: var(--mute, #6b7385); }
+#wCalModal .wcf > select, #wCalModal .wcf > input.tin, #wCalModal .wcrule input.tin, #wCalModal .wcrule select { flex: 1 1 0; min-width: 0; max-width: none; width: auto; height: 38px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); font: inherit; font-size: 14px; background: var(--kffffff, #fff); color: inherit; margin: 0; }
+#wCalModal .wcrule { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+#wCalModal .wcrule button { flex: none; width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--mute, #6b7385); font: inherit; font-size: 14px; cursor: pointer; }
+#wCalModal .wcrule button.ph { visibility: hidden; }
+#wCalModal .wcadd { width: 100%; height: 38px; border-radius: 10px; border: 1px dashed var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 14px; cursor: pointer; margin: 4px 0 2px; }
+#wCalModal .wch { border-top: 0; padding: 8px 0 4px; }
+#wCalModal .wch b { color: var(--ink, #1d2433); }
+#wCalModal .wcsep { border-top: 1px solid var(--line, #e3e7ee); margin: 8px 0 4px; }
+#wCalModal .wcqrow label.chk { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 6px 0 0; }
+#wCalModal .wcqrow label.chk input { width: 18px; height: 18px; margin: 0; }
+#wCalModal .wcq { width: 28px; height: 28px; min-width: 28px; line-height: 26px; }
+#wCalModal .wcbtns button { height: 44px; }
 #wOffModal { z-index: 10060; } #wOffModal .sheet { max-width: 420px; } #wOffModal .hb { font-size: 14px; line-height: 1.65; } #wOffModal .hb p { margin: 0 0 10px; } #wOffModal label.chk { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e3e7ee); border-radius: 10px; font-size: 14px; line-height: 1.5; } #wOffModal label.chk input { width: 18px; height: 18px; margin-top: 2px; flex: none; } #wOffModal .go.wdgo { background: #d93025; }
 #wCalModal .wcq { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 13px; font-weight: 700; line-height: 22px; cursor: pointer; margin-left: auto; }
 #wCalModal .wcqrow { display: flex; align-items: center; gap: 6px; }
@@ -1175,20 +1190,22 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   <div id="wCalSet">
     <div class="aubox"><div class="auh"><b>사용하기</b>${sw('wCalSw', '달력 연동 사용하기')}</div><p class="wstat" id="wCalLast"></p></div>
     <div class="aubox"><div class="auh"><b>넣을 일지</b></div><div id="wCalJs"></div></div>
-    <div class="aubox"><div class="auh"><b>어느 캘린더에 넣을지</b></div>
-      <div class="wcr"><span>근무 칸</span><select data-k="work"></select></div>
-      <div class="wcsub" id="wCalWorkOpt"><input class="tin wcpick" id="wCalRen" placeholder="이름 바꾸기 예) 당=당번, 야=야간" readonly><input class="tin wcpick" id="wCalSkip" placeholder="넣지 않을 근무 예) 비, 휴" readonly></div>
-      <div class="wcr"><span>메모 칸</span><select data-k="memo"></select></div>
-      <div class="wch"><b style="color:var(--ink,#1d2433)">넣지 않을 낱말</b><br>이 낱말이 들어간 일정 줄은 캘린더에 넣지 않아요.</div>
-      <input class="tin wcpick" id="wCalExc" placeholder="예) 보강, 대근 (눌러서 쓰기)" readonly style="width:100%;box-sizing:border-box;padding:6px 10px;font-size:13.5px;margin-bottom:8px">
-      <div class="wch"><b style="color:var(--ink,#1d2433)">일정 줄 규칙</b><br>이 낱말이 들어간 일정은 고른 캘린더로 가요. 두 규칙에 다 맞으면 <b>위에 있는 규칙</b>을 따라요(↑로 순서 바꾸기).</div>
+    <div class="aubox"><div class="auh"><b>근무 칸</b></div>
+      <div class="wcf"><span>캘린더</span><select data-k="work"></select></div>
+      <div id="wCalWorkOpt">
+        <div class="wcf"><span>규칙</span><input class="tin wcpick" id="wCalRen" placeholder="예) 당=당번, 야=야간" readonly></div>
+        <div class="wcf"><span>제외</span><input class="tin wcpick" id="wCalSkip" placeholder="예) 비, 휴" readonly></div></div></div>
+    <div class="aubox"><div class="auh"><b>메모 칸</b></div>
+      <div class="wcf"><span>캘린더</span><select data-k="memo"></select></div></div>
+    <div class="aubox"><div class="auh"><b>일정 줄</b></div>
+      <div class="wcf"><span>제외</span><input class="tin wcpick" id="wCalExc" placeholder="예) 보강, 대근" readonly></div>
+      <div class="wch"><b>규칙</b> · 이 낱말이 들어간 일정은 고른 캘린더로 가요. 두 규칙에 다 맞으면 위에 있는 규칙을 따라요(↑로 순서 바꾸기).</div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
-      <div class="wcr"><span>규칙에 안 맞는 줄</span><select data-k="other"></select></div>
-      <div class="wcr"><span>시각이 없는 줄은</span><select id="wCalUat" aria-label="시각이 없는 줄을 넣을 때"><option value="">하루 종일 일정</option><option value="05:00">오전 5시</option><option value="05:30">오전 5시 30분</option><option value="06:00">오전 6시</option><option value="06:30">오전 6시 30분</option><option value="07:00">오전 7시</option><option value="07:30">오전 7시 30분</option><option value="08:00">오전 8시</option><option value="08:30">오전 8시 30분</option><option value="09:00">오전 9시</option><option value="09:30">오전 9시 30분</option><option value="10:00">오전 10시</option><option value="10:30">오전 10시 30분</option><option value="11:00">오전 11시</option><option value="11:30">오전 11시 30분</option><option value="12:00">오후 12시</option><option value="12:30">오후 12시 30분</option><option value="13:00">오후 1시</option><option value="13:30">오후 1시 30분</option><option value="14:00">오후 2시</option><option value="14:30">오후 2시 30분</option><option value="15:00">오후 3시</option><option value="15:30">오후 3시 30분</option><option value="16:00">오후 4시</option><option value="16:30">오후 4시 30분</option><option value="17:00">오후 5시</option><option value="17:30">오후 5시 30분</option><option value="18:00">오후 6시</option><option value="18:30">오후 6시 30분</option><option value="19:00">오후 7시</option><option value="19:30">오후 7시 30분</option><option value="20:00">오후 8시</option><option value="20:30">오후 8시 30분</option><option value="21:00">오후 9시</option><option value="21:30">오후 9시 30분</option><option value="22:00">오후 10시</option><option value="22:30">오후 10시 30분</option><option value="23:00">오후 11시</option><option value="23:30">오후 11시 30분</option></select></div>
-</div>
-    <div class="aubox"><div class="auh"><b>넣는 방법</b></div>
-      <div class="wcr"><span>일정 길이<br><small style="color:var(--mute,#6b7385)">끝 시각이 안 적혀 있을 때</small></span><select id="wCalDur" aria-label="일정 길이"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select></div>
-      <div class="wcqrow"><label class="chk wcsub" style="flex:1;padding:8px 0 4px"><input type="checkbox" id="wCalCancel"> '- 취소'가 붙은 줄은 넣지 않기</label><button type="button" class="wcq" data-h="cancel" aria-label="'- 취소' 설명">?</button></div></div>
+      <div class="wcsep"></div>
+      <div class="wcf"><span>그 밖의 줄</span><select data-k="other" aria-label="규칙에 안 맞는 줄을 넣을 캘린더"></select></div>
+      <div class="wcf"><span>시각 없는 줄</span><select id="wCalUat" aria-label="시각이 없는 줄을 넣을 때"><option value="">하루 종일 일정</option><option value="05:00">오전 5시</option><option value="05:30">오전 5시 30분</option><option value="06:00">오전 6시</option><option value="06:30">오전 6시 30분</option><option value="07:00">오전 7시</option><option value="07:30">오전 7시 30분</option><option value="08:00">오전 8시</option><option value="08:30">오전 8시 30분</option><option value="09:00">오전 9시</option><option value="09:30">오전 9시 30분</option><option value="10:00">오전 10시</option><option value="10:30">오전 10시 30분</option><option value="11:00">오전 11시</option><option value="11:30">오전 11시 30분</option><option value="12:00">오후 12시</option><option value="12:30">오후 12시 30분</option><option value="13:00">오후 1시</option><option value="13:30">오후 1시 30분</option><option value="14:00">오후 2시</option><option value="14:30">오후 2시 30분</option><option value="15:00">오후 3시</option><option value="15:30">오후 3시 30분</option><option value="16:00">오후 4시</option><option value="16:30">오후 4시 30분</option><option value="17:00">오후 5시</option><option value="17:30">오후 5시 30분</option><option value="18:00">오후 6시</option><option value="18:30">오후 6시 30분</option><option value="19:00">오후 7시</option><option value="19:30">오후 7시 30분</option><option value="20:00">오후 8시</option><option value="20:30">오후 8시 30분</option><option value="21:00">오후 9시</option><option value="21:30">오후 9시 30분</option><option value="22:00">오후 10시</option><option value="22:30">오후 10시 30분</option><option value="23:00">오후 11시</option><option value="23:30">오후 11시 30분</option></select></div>
+      <div class="wcf"><span>일정 길이<small>끝 시각이 없을 때</small></span><select id="wCalDur" aria-label="일정 길이"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select></div>
+      <div class="wcqrow"><label class="chk"><input type="checkbox" id="wCalCancel"> '- 취소'가 붙은 줄은 넣지 않기</label><button type="button" class="wcq" data-h="cancel" aria-label="'- 취소' 설명">?</button></div></div>
     <div class="wcbtns"><button type="button" id="wCalSave">저장하고 맞추기</button><button type="button" id="wCalNow" title="설정은 그대로 두고 캘린더만 지금 다시 맞춰요">지금 맞추기</button></div>
     <div class="wst" id="wCalSt"></div>
     <div class="wcoff"><span>캘린더 연동을 그만 쓰려면</span><button type="button" class="wdanger" id="wCalClear">연동 해제</button></div>
@@ -1244,7 +1261,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   getDoc(doc(fs, `spaces/${SID}/meta/settings`)).then((x) => { const L = x.exists() && Array.isArray(x.data().labels) ? x.data().labels : []; const l = L.length ? String(L[L.length - 1].label || '') : ''; memoLbl = l.replace(/[^\p{L}\p{N}]/gu, ''); if (memoLbl === '메모') memoLbl = ''; }).catch(() => {});
   const jrows = () => (typeof mornRows === 'function' ? mornRows() : [{ id: 'life', name: '생활일지' }]);
   function drawRules() {
-    $('wCalRules').innerHTML = rules.map((r, i) => `<div class="wcrule" data-i="${i}"><input class="tin wcpick" value="${esc(r.kw || '')}" placeholder="낱말 (눌러서 쓰기)" readonly><select>${optHtml(r.cal || '')}</select>${i ? '<button type="button" data-up title="위로">↑</button>' : ''}<button type="button" data-x title="빼기">✕</button></div>`).join('');
+    $('wCalRules').innerHTML = rules.map((r, i) => `<div class="wcrule" data-i="${i}"><input class="tin wcpick" value="${esc(r.kw || '')}" placeholder="낱말 (눌러서 쓰기)" readonly><select>${optHtml(r.cal || '')}</select>${i ? '<button type="button" data-up title="위로(먼저 따르기)">↑</button>' : '<button type="button" class="ph" tabindex="-1" aria-hidden="true">↑</button>'}<button type="button" data-x title="빼기">✕</button></div>`).join('');
     $('wCalRules').querySelectorAll('select').forEach(paintSel);
   }
   function readRules() { rules = [...$('wCalRules').querySelectorAll('.wcrule')].map((d) => ({ kw: d.querySelector('input').value.trim(), cal: d.querySelector('select').value })); }
@@ -1288,9 +1305,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   $('wCalRules').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; readRules(); const i = +b.closest('.wcrule').dataset.i; if (b.hasAttribute('data-x')) rules.splice(i, 1); else if (b.hasAttribute('data-up') && i > 0) [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]]; drawRules(); });
   // 좁은 입력 칸 대신 창에서 넉넉하게 쓰기(누르면 창이 떠요). 쉼표·줄바꿈 모두 낱말 구분으로 받아요
   const KW = {
-    wCalRen: ['이름 바꾸기', '일지에 적힌 근무 글자를 캘린더에서 다른 이름으로 바꿔요. 예) 당=당번, 야=야간 (쉼표나 줄바꿈으로 나눠요)'],
-    wCalSkip: ['넣지 않을 근무', '이 근무는 캘린더에 넣지 않아요. 예) 비, 휴 (쉼표나 줄바꿈으로 나눠요)'],
-    wCalExc: ['넣지 않을 낱말', '이 낱말이 들어간 일정 줄은 캘린더에 넣지 않아요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
+    wCalRen: ['근무 규칙', '일지에 적힌 근무 글자를 캘린더에서 다른 이름으로 바꿔요. 예) 당=당번, 야=야간 (쉼표나 줄바꿈으로 나눠요)'],
+    wCalSkip: ['근무 제외', '이 근무는 캘린더에 넣지 않아요. 예) 비, 휴 (쉼표나 줄바꿈으로 나눠요)'],
+    wCalExc: ['일정 줄 제외', '이 낱말이 들어간 일정 줄은 캘린더에 넣지 않아요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
     rule: ['낱말', '이 낱말이 들어간 일정 줄은 고른 캘린더로 가요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
   };
   const HELP = {
