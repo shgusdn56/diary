@@ -1148,7 +1148,12 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .aur { flex-wrap: wrap; gap: 6px; }
 #wCalModal .wdanger { color: #d93025; }
 #wCalModal #wCalSet[hidden], #wCalModal [hidden] { display: none !important; }
-#wCalModal .wcsec { display: flex; gap: 6px; } #wCalModal .wcsec input { flex: 1; min-width: 0; }`;
+#wCalModal .wcsec { display: flex; gap: 6px; } #wCalModal .wcsec input { flex: 1; min-width: 0; }
+#wCalModal input.wcpick { cursor: pointer; caret-color: transparent; text-overflow: ellipsis; }
+#wKwModal { z-index: 10060; } #wKwModal .sheet { max-width: 420px; }
+#wKwModal .wkwbox { min-height: 88px; max-height: 40vh; overflow: auto; padding: 10px 12px; border: 1px solid var(--k9fb2d4, #c9d3e6); border-radius: 10px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; outline: none; background: var(--kffffff, #fff); }
+#wKwModal .wkwbox:focus { border-color: var(--blue, #1f5bc4); }
+#wKwModal .wkwbox:empty::before { content: attr(data-ph); color: var(--mute, #6b7385); }`;
   document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', `
 <div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2>
@@ -1161,7 +1166,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     <div class="aubox"><div class="auh"><b>넣을 일지</b></div><div id="wCalJs"></div></div>
     <div class="aubox"><div class="auh"><b>어느 캘린더에 넣을지</b></div>
       <div class="wcr"><span>근무 칸</span><select data-k="work"></select></div>
-      <div class="wcsub" id="wCalWorkOpt"><input class="tin" id="wCalRen" placeholder="이름 바꾸기 예) 당=당번, 야=야간" autocomplete="off"><input class="tin" id="wCalSkip" placeholder="넣지 않을 근무 예) 비, 휴" autocomplete="off"></div>
+      <div class="wcsub" id="wCalWorkOpt"><input class="tin wcpick" id="wCalRen" placeholder="이름 바꾸기 예) 당=당번, 야=야간" readonly><input class="tin wcpick" id="wCalSkip" placeholder="넣지 않을 근무 예) 비, 휴" readonly></div>
       <div class="wcr"><span>메모 칸</span><select data-k="memo"></select></div>
       <div class="wch">일정 줄 — 이 낱말이 들어간 줄은 정한 캘린더로 (위에서부터 처음 맞는 규칙 하나만, '넣지 않기'는 캘린더에 안 넣어요)</div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
@@ -1175,7 +1180,10 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   <div class="aubox" id="wCalAdm" hidden><div class="auh"><b>Google 연결 설정 ${crTag()}</b></div>
     <p class="wstat">서버가 캘린더 허락을 바꿀 때 쓰는 '클라이언트 보안 비밀번호'예요. 로그인에 쓰는 OAuth 클라이언트(${GCID.slice(0, 12)}…)의 것을 넣어 주세요. 저장하면 서버만 읽을 수 있어요(다시 볼 수 없어요).</p>
     <div class="wcsec"><input class="tin" type="password" id="wCalSec" placeholder="GOCSPX-…" autocomplete="new-password"><button type="button" class="go" id="wCalSecGo">저장</button></div></div>
-  <div class="actions"><button class="ghost" id="wCalNo">닫기</button></div></div></div>`);
+  <div class="actions"><button class="ghost" id="wCalNo">닫기</button></div></div></div>
+<div class="modal" id="wKwModal" role="dialog" aria-modal="true"><div class="sheet"><h2 id="wKwH">낱말</h2><p class="note" id="wKwN"></p>
+  <div class="wkwbox" id="wKwBox" contenteditable="plaintext-only" role="textbox" aria-multiline="true" spellcheck="false"></div>
+  <div class="actions"><button class="ghost" id="wKwNo">취소</button><button class="go" id="wKwGo">확인</button></div></div></div>`);
   const ref = () => doc(fs, `calcfg/${U.uid}`);
   let cfg = {}, rules = [], drawn = false;
   const calSay = (t, bad) => { const el = $('wCalSt'); el.textContent = t || ''; el.classList.toggle('bad', !!bad); if ($('wCalSet').hidden && t) { $('wCalConnSt').textContent = t; $('wCalConnSt').className = 'wstat' + (bad ? ' bad' : ' ok'); } };
@@ -1192,7 +1200,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   }
   const cals = () => (Array.isArray(cfg.cals) ? cfg.cals : []);
   const prim = () => (cals().find((c) => c.p) || {}).id || '';
-  const optHtml = (v) => `<option value="">넣지 않기</option>` + cals().map((c) => `<option value="${esc(c.id)}"${c.id === v ? ' selected' : ''}>${esc(c.p ? c.n + ' (기본)' : c.n)}</option>`).join('')
+  const optHtml = (v) => `<option value="">넣지 않기</option>` + cals().map((c) => `<option value="${esc(c.id)}"${c.id === v ? ' selected' : ''}>${esc(c.p ? '기본 캘린더' : c.n)}</option>`).join('')
     + (v && !cals().some((c) => c.id === v) ? `<option value="${esc(v)}" selected>(없어진 캘린더)</option>` : '');
   const paintSel = (s) => s.classList.toggle('off', !s.value);
   // 처음 연결했을 때 미리 채워 두는 값(캘린더 이름을 보고) — 저장 전에 얼마든지 바꿀 수 있어요
@@ -1214,7 +1222,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   getDoc(doc(fs, `spaces/${SID}/meta/settings`)).then((x) => { const L = x.exists() && Array.isArray(x.data().labels) ? x.data().labels : []; const l = L.length ? String(L[L.length - 1].label || '') : ''; memoLbl = l.replace(/[^\p{L}\p{N}]/gu, ''); if (memoLbl === '메모') memoLbl = ''; }).catch(() => {});
   const jrows = () => (typeof mornRows === 'function' ? mornRows() : [{ id: 'life', name: '생활일지' }]);
   function drawRules() {
-    $('wCalRules').innerHTML = rules.map((r, i) => `<div class="wcrule" data-i="${i}"><input class="tin" value="${esc(r.kw || '')}" placeholder="낱말 (쉼표로 여러 개)" autocomplete="off"><select>${optHtml(r.cal || '')}</select>${i ? '<button type="button" data-up title="위로">↑</button>' : ''}<button type="button" data-x title="빼기">✕</button></div>`).join('');
+    $('wCalRules').innerHTML = rules.map((r, i) => `<div class="wcrule" data-i="${i}"><input class="tin wcpick" value="${esc(r.kw || '')}" placeholder="낱말 (눌러서 쓰기)" readonly><select>${optHtml(r.cal || '')}</select>${i ? '<button type="button" data-up title="위로">↑</button>' : ''}<button type="button" data-x title="빼기">✕</button></div>`).join('');
     $('wCalRules').querySelectorAll('select').forEach(paintSel);
   }
   function readRules() { rules = [...$('wCalRules').querySelectorAll('.wcrule')].map((d) => ({ kw: d.querySelector('input').value.trim(), cal: d.querySelector('select').value })); }
@@ -1251,8 +1259,33 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   }
   onSnapshot(ref(), (s) => { const was = !!(cfg.conn && !cfg.conn.bad); cfg = s.exists() ? s.data() : {}; if (!$('wCalModal').classList.contains('on')) return; const now = !!(cfg.conn && !cfg.conn.bad); if (!drawn || was !== now) draw(); else drawStatus(); }, () => {});
   $('wCalModal').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') paintSel(e.target); if (e.target.dataset && e.target.dataset.k === 'work') $('wCalWorkOpt').hidden = !e.target.value; });
-  $('wCalAdd').addEventListener('click', () => { readRules(); rules.push({ kw: '', cal: prim() }); drawRules(); const ins = $('wCalRules').querySelectorAll('input'); ins[ins.length - 1].focus(); });
+  $('wCalAdd').addEventListener('click', () => { readRules(); rules.push({ kw: '', cal: prim() }); drawRules(); const ins = $('wCalRules').querySelectorAll('input'); pick(ins[ins.length - 1]); });
   $('wCalRules').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; readRules(); const i = +b.closest('.wcrule').dataset.i; if (b.hasAttribute('data-x')) rules.splice(i, 1); else if (b.hasAttribute('data-up') && i > 0) [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]]; drawRules(); });
+  // 좁은 입력 칸 대신 창에서 넉넉하게 쓰기(누르면 창이 떠요). 쉼표·줄바꿈 모두 낱말 구분으로 받아요
+  const KW = {
+    wCalRen: ['이름 바꾸기', '일지에 적힌 근무 글자를 캘린더에서 다른 이름으로 바꿔요. 예) 당=당번, 야=야간 (쉼표나 줄바꿈으로 나눠요)'],
+    wCalSkip: ['넣지 않을 근무', '이 근무는 캘린더에 넣지 않아요. 예) 비, 휴 (쉼표나 줄바꿈으로 나눠요)'],
+    rule: ['낱말', '이 낱말이 들어간 일정 줄은 고른 캘린더로 가요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
+  };
+  let kwT = null;
+  function pick(inp) {
+    if (!inp) return; const k = KW[inp.id] || KW.rule; kwT = inp;
+    $('wKwH').textContent = k[0]; $('wKwN').textContent = k[1];
+    const box = $('wKwBox'); box.dataset.ph = inp.placeholder || ''; box.textContent = inp.value.split(/\s*,\s*/).filter(Boolean).join(',\n') ;
+    if (inp.value && !/,/.test(inp.value)) box.textContent = inp.value;
+    $('wKwModal').classList.add('on');
+    setTimeout(() => { box.focus(); const r = document.createRange(); r.selectNodeContents(box); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }, 60);
+  }
+  const kwClose = () => { $('wKwModal').classList.remove('on'); kwT = null; };
+  $('wKwNo').addEventListener('click', kwClose);
+  $('wKwModal').addEventListener('click', (e) => { if (e.target.id === 'wKwModal') kwClose(); });
+  $('wKwGo').addEventListener('click', () => {
+    if (kwT) { kwT.value = $('wKwBox').innerText.split(/[,\n]+/).map((x) => x.trim()).filter(Boolean).join(', '); kwT.dispatchEvent(new Event('input', { bubbles: true })); }
+    kwClose();
+  });
+  $('wKwBox').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); kwClose(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('wKwGo').click(); } });
+  $('wCalModal').addEventListener('click', (e) => { const i = e.target.closest && e.target.closest('input.wcpick'); if (i) { e.preventDefault(); pick(i); } });
+  $('wCalModal').addEventListener('keydown', (e) => { const i = e.target.closest && e.target.closest('input.wcpick'); if (i && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(i); } });
   $('wCalLink').addEventListener('click', () => {
     const go = () => {
       if (!(window.google && google.accounts && google.accounts.oauth2)) { calSay('Google 연결 도구를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.', true); return; }
