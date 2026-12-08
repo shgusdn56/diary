@@ -1184,7 +1184,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wcqrow label.chk input { width: 18px; height: 18px; margin: 0; }
 #wCalModal .wcq { width: 28px; height: 28px; min-width: 28px; line-height: 26px; }
 #wCalModal .wcbtns button { height: 44px; }
-#wCalModal .wcl { margin: -2px 0 6px; font-size: 12.5px; color: var(--mute, #6b7385); } #wCalModal .wcl.bad { color: #d93025; }
+#wCalModal .wcl { margin: 10px 2px 0; font-size: 12.5px; color: var(--mute, #6b7385); } #wCalModal .wcl.bad { color: #d93025; }
 #wOffModal { z-index: 10060; } #wOffModal .sheet { max-width: 420px; } #wOffModal .hb { font-size: 14px; line-height: 1.65; } #wOffModal .hb p { margin: 0 0 10px; } #wOffModal label.chk { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e3e7ee); border-radius: 10px; font-size: 14px; line-height: 1.5; } #wOffModal label.chk input { width: 18px; height: 18px; margin-top: 2px; flex: none; } #wOffModal .go.wdgo { background: #d93025; }
 #wCalModal .wcq { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 13px; font-weight: 700; line-height: 22px; cursor: pointer; margin-left: auto; }
 #wCalModal .wcqrow { display: flex; align-items: center; gap: 6px; }
@@ -1195,8 +1195,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wKwModal .wkwbox:empty::before { content: attr(data-ph); color: var(--mute, #6b7385); }`;
   document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', `
-<div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2><p class="wcl" id="wCalLast" hidden></p>
+<div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2>
   <p class="note">일지에 적은 근무·메모·일정을 <b>내 Google 캘린더</b>에 넣어요. 일지를 고치거나 '내일로' 옮기거나 '- 완료'를 붙이면 1~2분 안에 캘린더도 따라 바뀌어요(앱을 닫아 둬도). 같이 쓰는 분은 각자 켜야 그분 캘린더에 들어가요.</p>
+  <p class="wcl" id="wCalLast" hidden></p>
   <div class="aubox"><div class="auh"><b>Google 캘린더</b></div><p class="wstat" id="wCalConnSt"></p>
     <ol class="wstat" id="wCalHelp" style="margin:2px 0 8px;padding-left:18px;line-height:1.55"><li><b>Google에서 확인하지 않은 앱</b> 화면이 나오면 <b>고급</b>(또는 고급 설정) → 맨 아래 <b>shgusdn56.github.io(으)로 이동</b>을 눌러요 — 생활일지가 아직 Google 심사를 받지 않아서 나오는 화면이에요</li><li>캘린더 권한 <b>체크 칸을 모두 체크</b>하고 계속을 눌러요</li><li>연결되면 바로 지금 설정대로 캘린더에 넣기 시작해요 — 설정을 바꾸면 <b>저장하고 맞추기</b></li></ol>
     <div class="aur"><button type="button" class="go" id="wCalLink">연결하기</button><button type="button" class="autest wdanger" id="wCalUnlink" hidden>연동 해제</button></div></div>
