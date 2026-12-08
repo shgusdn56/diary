@@ -1174,6 +1174,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wcqrow label.chk input { width: 18px; height: 18px; margin: 0; }
 #wCalModal .wcq { width: 28px; height: 28px; min-width: 28px; line-height: 26px; }
 #wCalModal .wcbtns button { height: 44px; }
+#wCalModal .wcl { margin: -2px 0 6px; font-size: 12.5px; color: var(--mute, #6b7385); } #wCalModal .wcl.bad { color: #d93025; }
 #wOffModal { z-index: 10060; } #wOffModal .sheet { max-width: 420px; } #wOffModal .hb { font-size: 14px; line-height: 1.65; } #wOffModal .hb p { margin: 0 0 10px; } #wOffModal label.chk { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e3e7ee); border-radius: 10px; font-size: 14px; line-height: 1.5; } #wOffModal label.chk input { width: 18px; height: 18px; margin-top: 2px; flex: none; } #wOffModal .go.wdgo { background: #d93025; }
 #wCalModal .wcq { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 13px; font-weight: 700; line-height: 22px; cursor: pointer; margin-left: auto; }
 #wCalModal .wcqrow { display: flex; align-items: center; gap: 6px; }
@@ -1184,13 +1185,12 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wKwModal .wkwbox:empty::before { content: attr(data-ph); color: var(--mute, #6b7385); }`;
   document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', `
-<div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2>
+<div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2><p class="wcl" id="wCalLast" hidden></p>
   <p class="note">일지에 적은 근무·메모·일정을 <b>내 Google 캘린더</b>에 넣어요. 일지를 고치거나 '내일로' 옮기거나 '- 완료'를 붙이면 1~2분 안에 캘린더도 따라 바뀌어요(앱을 닫아 둬도). 같이 쓰는 분은 각자 켜야 그분 캘린더에 들어가요.</p>
   <div class="aubox"><div class="auh"><b>Google 캘린더</b></div><p class="wstat" id="wCalConnSt"></p>
-    <ol class="wstat" id="wCalHelp" style="margin:2px 0 8px;padding-left:18px;line-height:1.55"><li><b>Google에서 확인하지 않은 앱</b> 화면이 나오면 <b>고급</b>(또는 고급 설정) → 맨 아래 <b>shgusdn56.github.io(으)로 이동</b>을 눌러요 — 생활일지가 아직 Google 심사를 받지 않아서 나오는 화면이에요</li><li>캘린더 권한 <b>체크 칸을 모두 체크</b>하고 계속을 눌러요</li><li>돌아오면 <b>사용하기</b>를 켜고 <b>저장하고 맞추기</b></li></ol>
+    <ol class="wstat" id="wCalHelp" style="margin:2px 0 8px;padding-left:18px;line-height:1.55"><li><b>Google에서 확인하지 않은 앱</b> 화면이 나오면 <b>고급</b>(또는 고급 설정) → 맨 아래 <b>shgusdn56.github.io(으)로 이동</b>을 눌러요 — 생활일지가 아직 Google 심사를 받지 않아서 나오는 화면이에요</li><li>캘린더 권한 <b>체크 칸을 모두 체크</b>하고 계속을 눌러요</li><li>연결되면 바로 지금 설정대로 캘린더에 넣기 시작해요 — 설정을 바꾸면 <b>저장하고 맞추기</b></li></ol>
     <div class="aur"><button type="button" class="go" id="wCalLink">연결하기</button><button type="button" class="autest wdanger" id="wCalUnlink" hidden>연동 해제</button></div></div>
   <div id="wCalSet">
-    <div class="aubox"><div class="auh"><b>사용하기</b>${sw('wCalSw', '달력 연동 사용하기')}</div><p class="wstat" id="wCalLast"></p></div>
     <div class="aubox"><div class="auh"><b>넣을 일지</b></div><div id="wCalJs"></div></div>
     <div class="aubox"><div class="auh"><b>근무 칸</b></div>
       <div class="wcf"><span>캘린더</span><select data-k="work"></select></div>
@@ -1210,7 +1210,6 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
       <div class="wcqrow"><label class="chk"><input type="checkbox" id="wCalCancel"> '- 취소'가 붙은 줄은 넣지 않기</label><button type="button" class="wcq" data-h="cancel" aria-label="'- 취소' 설명">?</button></div></div>
     <div class="wcbtns"><button type="button" id="wCalSave">저장하고 맞추기</button><button type="button" id="wCalNow" title="설정은 그대로 두고 캘린더만 지금 다시 맞춰요">지금 맞추기</button></div>
     <div class="wst" id="wCalSt"></div>
-    <div class="wcoff"><span>캘린더 연동을 그만 쓰려면</span><button type="button" class="wdanger" id="wCalClear">연동 해제</button></div>
   </div>
   <div class="aubox" id="wCalAdm" hidden><div class="auh"><b>Google 연결 설정 ${crTag()}</b></div>
     <p class="wstat">서버가 캘린더 허락을 바꿀 때 쓰는 '클라이언트 보안 비밀번호'예요. 로그인에 쓰는 OAuth 클라이언트(${GCID.slice(0, 12)}…)의 것을 넣어 주세요. 저장하면 서버만 읽을 수 있어요(다시 볼 수 없어요).</p>
@@ -1272,10 +1271,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     $('wCalConnSt').className = 'wstat' + (ok ? ' ok' : c && c.bad ? ' bad' : '');
     $('wCalConnSt').textContent = ok ? `${c.email || 'Google 계정'}에 연결돼 있어요` : c && c.bad ? '연결이 풀렸어요. 다시 연결해 주세요.' : '연결하기를 누르면 Google 창이 떠요. 이렇게 해 주세요.';
     $('wCalHelp').hidden = !!ok; $('wCalLink').textContent = ok ? '다시 연결' : '연결하기'; $('wCalLink').className = ok ? 'autest' : 'go';
-    $('wCalUnlink').hidden = !(c && c.bad); $('wCalSet').hidden = !ok;
-    setSw('wCalSw', cfg.on === true);
-    const L = cfg.last; $('wCalLast').className = 'wstat' + (L && L.err ? ' bad' : '');
-    $('wCalLast').textContent = cfg.on !== true ? '꺼져 있어요. 켜면 아래 설정대로 넣어요.' : L ? `마지막으로 맞춘 때: ${when(L.at)} · 새로 ${L.add || 0} · 고침 ${L.upd || 0} · 지움 ${L.del || 0}` + (L.err ? ` · 문제: ${L.err}` : '') : '켜져 있어요. 아직 맞춘 적이 없어요.';
+    $('wCalUnlink').hidden = !c; $('wCalSet').hidden = !ok;
+    const L = cfg.last; $('wCalLast').className = 'wcl' + (L && L.err ? ' bad' : '');
+    $('wCalLast').hidden = !ok; $('wCalLast').textContent = L && L.at ? `마지막으로 맞춘 때 ${when(L.at)} · 새로 ${L.add || 0} · 고침 ${L.upd || 0} · 지움 ${L.del || 0}` + (L.err ? ` · 문제: ${L.err}` : '') : '아직 맞춘 적이 없어요';
   }
   function draw() {
     drawStatus(); if (!cfg.conn || cfg.conn.bad) return;
@@ -1364,16 +1362,17 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     const go = () => {
       if (!(window.google && google.accounts && google.accounts.oauth2)) { calSay('Google 연결 도구를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.', true); return; }
       const cc = google.accounts.oauth2.initCodeClient({ client_id: GCID, scope: SCOPE, ux_mode: 'popup', login_hint: U.email,
-        callback: (r) => { if (!r || r.error || !r.code) { calSay('연결하지 못했어요' + (r && r.error ? ` (${r.error})` : ''), true); return; } calJob('cal-connect', { code: r.code }, '연결하는 중…'); },
+        callback: (r) => { if (!r || r.error || !r.code) { calSay('연결하지 못했어요' + (r && r.error ? ` (${r.error})` : ''), true); return; } calJob('cal-connect', { code: r.code }, '연결하는 중…').then(async (x) => {
+          if (!x || x.status !== 'done') return;
+          for (let t = 0; t < 50 && !(drawn && cfg.conn && !cfg.conn.bad); t++) await new Promise((ok) => setTimeout(ok, 100)); // 설정 화면이 그려질 때까지
+          if (!drawn) return; const o = collect(); if (!o.js.length) return;
+          try { await setDoc(ref(), { ...o, on: true }, { merge: true }); } catch (er) { return; }
+          calJob('cal-sync', {}, '연결했어요. 지금 설정대로 캘린더에 넣는 중…(1분쯤)');
+        }); },
         error_callback: (e) => calSay(e && e.type === 'popup_closed' ? '연결 창을 닫았어요. 다시 눌러 주세요.' : e && e.type === 'popup_failed_to_open' ? '연결 창이 막혔어요. 팝업을 허용해 주세요.' : '연결하지 못했어요', true) });
       cc.requestCode();
     };
     go();
-  });
-  $('wCalSw').addEventListener('click', async () => {
-    const on = !$('wCalSw').classList.contains('on'); setSw('wCalSw', on);
-    try { await setDoc(ref(), { on, ...(on ? collect() : {}) }, { merge: true }); } catch (er) { calSay('저장하지 못했어요: ' + (er.code || er.message), true); return; }
-    if (on) calJob('cal-sync', {}, '켰어요. 앞 7일·뒤 90일을 캘린더에 맞추는 중…(1분쯤)'); else calSay('껐어요. 이미 넣은 일정은 그대로 있어요.');
   });
   $('wCalSave').addEventListener('click', async () => {
     const o = collect(); if (!o.js.length) { calSay('넣을 일지를 하나 이상 골라 주세요.', true); return; }
@@ -1382,7 +1381,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   });
   $('wCalNow').addEventListener('click', () => calJob('cal-sync', {}, '앞 7일·뒤 90일을 맞추는 중…(1분쯤)'));
   const offOpen = () => { $('wOffDel').checked = false; $('wOffModal').classList.add('on'); };
-  $('wCalClear').addEventListener('click', offOpen); $('wCalUnlink').addEventListener('click', offOpen);
+  $('wCalUnlink').addEventListener('click', offOpen);
   $('wOffNo').addEventListener('click', () => $('wOffModal').classList.remove('on'));
   $('wOffModal').addEventListener('click', (e) => { if (e.target.id === 'wOffModal') $('wOffModal').classList.remove('on'); });
   $('wOffGo').addEventListener('click', async () => {
