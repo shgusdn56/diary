@@ -1209,7 +1209,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     <div class="aubox"><div class="auh"><b>메모 칸</b></div>
       <div class="wcf"><span>캘린더</span><select data-k="memo"></select></div></div>
     <div class="aubox"><div class="auh"><b>일정 줄</b></div>
-      <div class="wchd"><span>규칙 <small>이 낱말이 들어가면</small></span><span>캘린더</span><i><button type="button" class="wcq" data-h="rules" aria-label="규칙 설명">?</button></i></div>
+      <div class="wchd"><span>규칙 <small>낱말 키워드</small></span><span>캘린더</span><i><button type="button" class="wcq" data-h="rules" aria-label="규칙 설명">?</button></i></div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
       <div class="wcf"><span>제외</span><input class="tin wcpick" id="wCalExc" placeholder="예) 보강, 대근" readonly></div>
       <div class="wcsep"></div>
