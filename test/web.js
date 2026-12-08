@@ -1179,7 +1179,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
       <div class="wcr"><span>근무 칸</span><select data-k="work"></select></div>
       <div class="wcsub" id="wCalWorkOpt"><input class="tin wcpick" id="wCalRen" placeholder="이름 바꾸기 예) 당=당번, 야=야간" readonly><input class="tin wcpick" id="wCalSkip" placeholder="넣지 않을 근무 예) 비, 휴" readonly></div>
       <div class="wcr"><span>메모 칸</span><select data-k="memo"></select></div>
-      <div class="wch"><b style="color:var(--ink,#1d2433)">일정 줄 규칙</b><br>이 낱말이 들어간 일정은 고른 캘린더로 가요. 위에서부터 처음 맞는 규칙 하나만 쓰고, '넣지 않기'는 캘린더에 안 넣어요.</div>
+      <div class="wch"><b style="color:var(--ink,#1d2433)">넣지 않을 낱말</b><br>이 낱말이 들어간 일정 줄은 캘린더에 넣지 않아요.</div>
+      <input class="tin wcpick" id="wCalExc" placeholder="예) 보강, 대근 (눌러서 쓰기)" readonly style="width:100%;box-sizing:border-box;padding:6px 10px;font-size:13.5px;margin-bottom:8px">
+      <div class="wch"><b style="color:var(--ink,#1d2433)">일정 줄 규칙</b><br>이 낱말이 들어간 일정은 고른 캘린더로 가요. 두 규칙에 다 맞으면 <b>위에 있는 규칙</b>을 따라요(↑로 순서 바꾸기).</div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
       <div class="wcr"><span>규칙에 안 맞는 줄</span><select data-k="other"></select></div>
       <div class="wcr"><span>시각이 없는 줄은</span><select id="wCalUat" aria-label="시각이 없는 줄을 넣을 때"><option value="">하루 종일 일정</option><option value="05:00">오전 5시</option><option value="05:30">오전 5시 30분</option><option value="06:00">오전 6시</option><option value="06:30">오전 6시 30분</option><option value="07:00">오전 7시</option><option value="07:30">오전 7시 30분</option><option value="08:00">오전 8시</option><option value="08:30">오전 8시 30분</option><option value="09:00">오전 9시</option><option value="09:30">오전 9시 30분</option><option value="10:00">오전 10시</option><option value="10:30">오전 10시 30분</option><option value="11:00">오전 11시</option><option value="11:30">오전 11시 30분</option><option value="12:00">오후 12시</option><option value="12:30">오후 12시 30분</option><option value="13:00">오후 1시</option><option value="13:30">오후 1시 30분</option><option value="14:00">오후 2시</option><option value="14:30">오후 2시 30분</option><option value="15:00">오후 3시</option><option value="15:30">오후 3시 30분</option><option value="16:00">오후 4시</option><option value="16:30">오후 4시 30분</option><option value="17:00">오후 5시</option><option value="17:30">오후 5시 30분</option><option value="18:00">오후 6시</option><option value="18:30">오후 6시 30분</option><option value="19:00">오후 7시</option><option value="19:30">오후 7시 30분</option><option value="20:00">오후 8시</option><option value="20:30">오후 8시 30분</option><option value="21:00">오후 9시</option><option value="21:30">오후 9시 30분</option><option value="22:00">오후 10시</option><option value="22:30">오후 10시 30분</option><option value="23:00">오후 11시</option><option value="23:30">오후 11시 30분</option></select></div>
@@ -1235,7 +1237,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     // 그 밖의 캘린더는 이름이 들어간 줄이 그 캘린더로 가게(예: '배드민턴' 캘린더 ← '배드민턴'이 들어간 줄)
     const named = cs.filter((c) => !c.p && !used.has(c.id) && !/휴일|holiday|생일|birthday|가계부/i.test(c.n)).map((c) => ({ kw: c.n.replace(/[^\p{L}\p{N}\s&]/gu, '').trim(), cal: c.id })).filter((r) => r.kw.length >= 2);
     const skip = [...(workCal ? ['보강', '대근'] : []), ...(memoCal ? [memoLbl + ' 드랍', memoLbl + ' 픽업'] : [])]; // 근무·메모 칸과 겹치는 줄은 기본으로 빼요
-    return { work: { cal: workCal, ren: '당=당번, 야=야간, 주=주간', skip: '비, 휴' }, memo: { cal: memoCal }, rules: [...(skip.length ? [{ kw: skip.join(', '), cal: '' }] : []), ...named, ...R], timed: prim(), untimed: todo || prim(), dur: 60, cancel: true };
+    return { work: { cal: workCal, ren: '당=당번, 야=야간, 주=주간', skip: '비, 휴' }, memo: { cal: memoCal }, exc: skip.join(', '), rules: [...named, ...R], timed: prim(), untimed: todo || prim(), dur: 60, cancel: true };
   }
   // 이 일지의 메모 칸 제목(마지막 규칙) — 같은 이름의 캘린더를 메모 칸 기본값으로
   let memoLbl = '';
@@ -1265,7 +1267,10 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     const W = v('work') || {}; sel('work', W.cal || ''); $('wCalRen').value = W.ren || ''; $('wCalSkip').value = W.skip || '';
     sel('memo', (v('memo') || {}).cal || ''); sel('other', v('untimed') || v('timed') || '');
     $('wCalDur').value = String(v('dur') || 60); $('wCalUat').value = v('uat') || ''; $('wCalCancel').checked = v('cancel') !== false;
-    rules = (Array.isArray(cfg.rules) ? cfg.rules : D.rules).map((r) => ({ ...r })); drawRules();
+    rules = (Array.isArray(cfg.rules) ? cfg.rules : D.rules).map((r) => ({ ...r }));
+    const ex = String((cfg.exc !== undefined ? cfg.exc : Array.isArray(cfg.rules) ? '' : D.exc) || '').split(/\s*,\s*/).filter(Boolean); // 예전에 '넣지 않기' 규칙으로 정한 낱말은 '넣지 않을 낱말'로 옮겨요
+    for (const r of rules) if (!r.cal) for (const k of String(r.kw || '').split(/\s*,\s*/)) if (k && !ex.includes(k)) ex.push(k);
+    rules = rules.filter((r) => r.cal); $('wCalExc').value = ex.join(', '); drawRules();
     $('wCalWorkOpt').hidden = !(W.cal);
     drawn = true;
   }
@@ -1275,7 +1280,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     const mine = [...$('wCalJs').querySelectorAll('input:checked')].map((i) => i.value);
     const js = [...(Array.isArray(cfg.js) ? cfg.js : []).filter((k) => !k.startsWith(SID + '|')), ...mine];
     const all = [...new Set([...(Array.isArray(cfg.jsAll) ? cfg.jsAll : []), ...(Array.isArray(cfg.js) ? cfg.js : []), ...js])];
-    return { js, jsAll: all, work: { cal: q('work'), ren: $('wCalRen').value.trim(), skip: $('wCalSkip').value.trim() }, memo: { cal: q('memo') }, rules: rules.filter((r) => r.kw), timed: q('other'), untimed: q('other'), dur: +$('wCalDur').value || 60, uat: $('wCalUat').value, cancel: $('wCalCancel').checked, at: Date.now() };
+    return { js, jsAll: all, work: { cal: q('work'), ren: $('wCalRen').value.trim(), skip: $('wCalSkip').value.trim() }, memo: { cal: q('memo') }, exc: $('wCalExc').value.trim(), rules: rules.filter((r) => r.kw), timed: q('other'), untimed: q('other'), dur: +$('wCalDur').value || 60, uat: $('wCalUat').value, cancel: $('wCalCancel').checked, at: Date.now() };
   }
   onSnapshot(ref(), (s) => { const was = !!(cfg.conn && !cfg.conn.bad); cfg = s.exists() ? s.data() : {}; if (!$('wCalModal').classList.contains('on')) return; const now = !!(cfg.conn && !cfg.conn.bad); if (!drawn || was !== now) draw(); else drawStatus(); }, () => {});
   $('wCalModal').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') paintSel(e.target); if (e.target.dataset && e.target.dataset.k === 'work') $('wCalWorkOpt').hidden = !e.target.value; });
@@ -1285,6 +1290,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   const KW = {
     wCalRen: ['이름 바꾸기', '일지에 적힌 근무 글자를 캘린더에서 다른 이름으로 바꿔요. 예) 당=당번, 야=야간 (쉼표나 줄바꿈으로 나눠요)'],
     wCalSkip: ['넣지 않을 근무', '이 근무는 캘린더에 넣지 않아요. 예) 비, 휴 (쉼표나 줄바꿈으로 나눠요)'],
+    wCalExc: ['넣지 않을 낱말', '이 낱말이 들어간 일정 줄은 캘린더에 넣지 않아요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
     rule: ['낱말', '이 낱말이 들어간 일정 줄은 고른 캘린더로 가요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
   };
   const HELP = {
