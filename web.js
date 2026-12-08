@@ -659,7 +659,10 @@ if (CREATOR) {
   const draw = () => {
     $('wAlwN').textContent = emails.length ? emails.length + '명' : '';
     $('wAlwList').innerHTML = emails.length ? emails.map((m) => `<div class="wal-row"><span class="m"><b data-nm="${esc(m)}" class="${names[m] ? '' : 'empty'}" title="눌러서 이름 바꾸기">${esc(names[m] || '이름 넣기 ✎')}</b>${esc(m)}</span><button type="button" data-mail="${esc(m)}">✉ 메일</button><button type="button" data-del="${esc(m)}">빼기</button></div>`).join('') : '<p class="note">아직 없어요.</p>';
+    // 보류 중인 지우기(명단에서는 이미 빠졌어요): 언제 지워지는지 — 취소는 사용 현황에서
+    $('wAlwList').insertAdjacentHTML('beforeend', [...pendA.values()].map((x) => { const d = new Date(x.due); return `<div class="wal-row"><span class="m"><b>${esc(x.allowName || x.name || x.email)}</b>${esc(x.email)} · <span style="color:#e8710a;font-weight:700">${d.getMonth() + 1}월 ${d.getDate()}일에 지워져요</span> (취소는 사용 현황에서)</span></div>`; }).join(''));
   };
+  let pendA = new Map(); onSnapshot(collection(fs, 'purge'), (q) => { pendA = new Map(q.docs.map((d) => [d.id, d.data()])); draw(); }, () => {});
   onSnapshot(aref, (s) => { emails = (s.exists() && Array.isArray(s.data().emails)) ? s.data().emails : []; names = (s.exists() && s.data().names) || {}; draw(); }, () => {});
   $('wAlwBtn').addEventListener('click', () => { closeMenu(); say('wAlwMsg', ''); draw(); open('wAlwModal'); });
   $('wAlwAdd').addEventListener('click', async () => {
@@ -675,6 +678,7 @@ if (CREATOR) {
       try { await updateDoc(aref, new FieldPath('names', m), n || deleteField()); say('wAlwMsg', n ? '이름을 저장했어요.' : '이름을 지웠어요.'); } catch (er) { say('wAlwMsg', '저장하지 못했어요: ' + (er.code || er.message), true); } return; }
     const mb = e.target.closest('[data-mail]'); if (mb) { say('wAlwMsg', '안내 메일을 다시 보내는 중…'); job('allow-invite', { to: mb.dataset.mail }, 'wAlwMsg'); return; }
     const b = e.target.closest('[data-del]'); if (!b) return;
+    if (W.purgeAsk) { W.purgeAsk({ email: b.dataset.del, name: names[b.dataset.del] || '', allowList: true, done: (msg) => say('wAlwMsg', msg) }); return; }
     try { await updateDoc(aref, 'emails', arrayRemove(b.dataset.del), new FieldPath('names', b.dataset.del), deleteField()); say('wAlwMsg', '뺐어요. 이미 만든 일지는 그대로 남아요.'); }
     catch (er) { say('wAlwMsg', '빼지 못했어요: ' + (er.code || er.message), true); }
   });
@@ -1013,6 +1017,15 @@ function ftKick() {
   }, 4000);
 }
 onSnapshot(nref(), () => ftKick(), () => {});
+// 권한이 끝나 지울 날이 정해진 사람: 일지를 열 때마다 안내 창(지우기 전에 내보낼 수 있게)
+onSnapshot(doc(fs, 'purge', U.uid), (s) => {
+  if (!s.exists() || $('wPurgeNote')) return; const x = s.data(), d = new Date(x.due || 0), left = Math.max(0, Math.ceil(((x.due || 0) - Date.now()) / 864e5));
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal on" id="wPurgeNote" role="dialog" aria-modal="true"><div class="sheet"><h2>일지 사용 권한이 끝났어요</h2>
+  <p class="note" style="font-size:14px;line-height:1.7">이 계정의 생활일지 사용 권한이 끝났어요. <b>${d.getMonth() + 1}월 ${d.getDate()}일${left ? `(${left}일 뒤)` : ''}</b>에 이 계정의 일지 내용과 설정이 <b>모두 지워지고 되돌릴 수 없어요.</b></p>
+  <p class="note" style="font-size:14px;line-height:1.7">남겨 둘 내용이 있으면 그 전에 메뉴 → <b>파일로 내보내기</b>로 PDF·Word 파일로 저장해 주세요. 궁금한 점은 일지를 열어 준 분께 물어봐 주세요.</p>
+  <div class="actions"><button class="go" id="wPurgeOk">알겠어요</button></div></div></div>`);
+  $('wPurgeOk').addEventListener('click', () => $('wPurgeNote').remove());
+}, () => {});
 // 알려 두기: 구성원은 '주인이 들어온 기록을 볼 수 있어요', 다른 일지 주인은 '제작자는 마지막 사용일·버전만 봐요'
 (() => {
   const note = $('wShareNote'); if (!note) return;
@@ -1040,6 +1053,7 @@ onSnapshot(nref(), () => ftKick(), () => {});
 .wjs .wlr em { font-style: normal; font-weight: 700; color: var(--blue, #1f5bc4); margin-left: 4px; } .wjs .wlr { padding: 8px 12px; } .wjs .wjsum { border-top-style: solid; background: var(--blue-l, #e8f0fe); }
 .wft { padding: 0 12px 6px 14px; font-size: 12.5px; line-height: 1.7; color: var(--txt, #1f2329); } .won { color: #188038; font-weight: 700; }
 .wtag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: #e6f4ea; color: #188038; } .wtag.bad { background: #fef0e1; color: #e8710a; }
+.wpurge { padding: 0 12px 12px 14px; text-align: right; font-size: 12.5px; } .wpurge button { border: 1px solid #d93025; color: #d93025; background: transparent; border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; } .wpurge button:disabled { opacity: .55; }
 .wsl > summary { list-style: none; cursor: pointer; } .wsl > summary::-webkit-details-marker { display: none; } .wsl > summary span::after { content: '›'; display: inline-block; margin-left: 6px; width: 8px; text-align: center; transition: transform .15s; } .wsl[open] > summary span::after { transform: rotate(90deg); }
 .wsl:first-of-type > summary { border-top-style: solid; } .wsn { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 12px 9px; } .wsn span { font-size: 12.5px; background: var(--blue-l, #e8f0fe); color: var(--blue-d, #174ea6); border-radius: 999px; padding: 2px 9px; } .wsn i { font-style: normal; font-size: 11px; } .wsn em { font-style: normal; font-size: 12.5px; color: var(--mute, #6b7385); }
 .wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
@@ -1049,7 +1063,22 @@ onSnapshot(nref(), () => ftKick(), () => {});
   <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 켜 둔 기능(알림·달력 연동·PDF 백업), 쓰는 기기·버전, 7일 동안 언제 어떻게 들어왔는지가 나와요. 켜 둔 기능은 그 사람이 마지막으로 앱을 열었을 때 기준이에요. 일지 내용은 남지 않아요.</p>
   <div class="wug wsum" id="wVlSum" hidden></div>
   <div class="wug wjs"><div class="wugh">일지 개수<small>내용은 안 봐요</small><button type="button" class="wjsb" id="wJStat">세기</button></div><div id="wJsBody"></div></div>
+  <div class="wug wjs"><div class="wugh">일지 용량<small>사람마다 쓰는 저장 공간(대략) · 내용은 안 봐요</small><button type="button" class="wjsb" id="wJSize">세기</button></div><div id="wJzBody"></div></div>
   <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
+  // 일지 용량 세기: 서버가 일지마다 문서 크기만 더해 와요(서버 계정이라 '관리자 열람' 알림이 가지 않아요)
+  $('wJSize').addEventListener('click', async () => {
+    const b = $('wJSize'), box = $('wJzBody'), row = (l, r, c) => `<div class="wlr${c ? ' ' + c : ''}"><b>${l}</b><span>${r}</span></div>`;
+    const mb = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'MB' : Math.max(0.1, n / 1e3).toFixed(1) + 'kB';
+    b.disabled = true; box.innerHTML = row('세는 중… (1~2분 걸릴 수 있어요)', '');
+    try {
+      const r = await addDoc(collection(fs, 'jobs'), { kind: 'jsizes', by: U.uid, at: Date.now() });
+      const un = onSnapshot(r, (sn) => { const x = sn.data(); if (!x || !x.status) return; un(); b.disabled = false; b.textContent = '다시 세기';
+        const R = x.result; if (x.status !== 'done' || !R) { box.innerHTML = row('못 셌어요', esc(x.msg || '')); return; }
+        const L = R.list.filter((o) => o.t > 0), tot = L.reduce((a, o) => a + o.t, 0);
+        box.innerHTML = row(`모두 <em>${mb(tot)}</em>`, `무료 1GB 중 ${(tot / 1e9 * 100).toFixed(1)}% · 일지 주인 몫 ${R.per ? mb(R.per) : '모름'}`, 'wjsum')
+          + L.map((o) => row(`${esc(o.name)} <em>${mb(o.t)}</em>`, [o.sp ? `주인인 일지 ${o.sp}개` : '공유자', `글 ${mb(o.days)}`, o.photos ? `사진 ${mb(o.photos)}` : '', `그 밖 ${mb(o.etc)}`, R.per && o.sp ? `몫의 ${(o.t / R.per * 100).toFixed(1)}%` : ''].filter(Boolean).join(' · '))).join(''); }, () => {});
+    } catch (er) { b.disabled = false; box.innerHTML = row('못 셌어요', esc(er.code || er.message)); }
+  });
   // 일지 개수 세기: 서버가 사람마다 일지 개수만 세어 와요(서버 계정이 읽어서 '관리자 열람' 알림이 가지 않아요)
   $('wJStat').addEventListener('click', async () => {
     const b = $('wJStat'), box = $('wJsBody'), row = (l, r, c) => `<div class="wlr${c ? ' ' + c : ''}"><b>${l}</b><span>${r}</span></div>`;
@@ -1089,10 +1118,12 @@ onSnapshot(nref(), () => ftKick(), () => {});
       box.innerHTML = '<div class="wlh">접속 내역 (7일)</div>' + (rows.map((x) => `<div class="wlr"><b>${esc(when(x.at))}</b><span>${x.dev && x.dev !== main ? esc(x.dev) + ' · ' : ''}${how(x.ua) || '브라우저'}</span></div>`).join('') || '<div class="wlr"><span>최근 7일 기록이 없어요</span></div>');
     } catch (er) { logCache.delete(sid); box.innerHTML = `<div class="wlr"><span>불러오지 못했어요: ${esc(er.code || er.message)}</span></div>`; box.dataset.done = ''; }
   }
+  let pend = new Map(); const dstr = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
   async function openVl() {
     closeMenu(); say('wVlMsg', '불러오는 중…'); $('wVlBody').innerHTML = ''; open('wVlModal');
     try {
-      const u = await getDocs(query(collection(fs, 'usage'), orderBy('at', 'desc'), limit(300)));
+      const [u, pq] = await Promise.all([getDocs(query(collection(fs, 'usage'), orderBy('at', 'desc'), limit(300))), getDocs(collection(fs, 'purge')).catch(() => ({ docs: [] }))]);
+      pend = new Map(pq.docs.map((d) => [d.id, d.data()]));
       const by = new Map();
       for (const d of u.docs) { const x = { id: d.id, ...d.data() }, k = x.sid || '?'; if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
       if (!by.has(SID)) by.set(SID, []);
@@ -1101,7 +1132,7 @@ onSnapshot(nref(), () => ftKick(), () => {});
         xs.sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.at || 0) - (a.at || 0));
         const ow = xs.find((x) => x.own), title = sid === SID ? '내 일지' : `${esc((ow && (ow.name || ow.email)) || '이름 모름')}님의 일지`;
         return `<div class="wug"><div class="wugh">${title}<small>· ${xs.length}명</small></div>`
-          + xs.map((x) => `<details class="wup" data-sid="${esc(sid)}" data-uid="${esc(x.id)}"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span>${tags(x)}<span class="wt">${esc(when(x.at))}</span></summary>${ftHtml(x)}<div class="wdev">${devHtml(x)}</div><div class="wplog"></div></details>`).join('') + '</div>';
+          + xs.map((x) => `<details class="wup" data-sid="${esc(sid)}" data-uid="${esc(x.id)}"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span>${tags(x)}${pend.has(x.id) ? '<span class="wtag bad">지울 예정</span>' : ''}<span class="wt">${esc(when(x.at))}</span></summary>${ftHtml(x)}<div class="wdev">${devHtml(x)}</div><div class="wplog"></div>${x.id === U.uid ? '' : pend.has(x.id) ? `<div class="wpurge"><span class="wold">${esc(dstr(pend.get(x.id).due))}에 지워져요(보류 중)</span> <button type="button" data-pcancel="${esc(x.id)}">지우기 취소</button></div>` : `<div class="wpurge"><button type="button" data-purge="${esc(x.id)}" data-nm="${esc(x.name || x.email || '')}">지우고 권한에서 빼기</button></div>`}</details>`).join('') + '</div>';
       }).join('');
       // 맨 위 모아 보기: 전체 몇 명 중 달력 연동·알림을 쓰는 사람
       const all = u.docs.map((d) => d.data()), n = all.length, cnt = (fn) => all.filter(fn).length;
@@ -1122,6 +1153,63 @@ onSnapshot(nref(), () => ftKick(), () => {});
     } catch (er) { say('wVlMsg', '불러오지 못했어요: ' + (er.code || er.message), true); }
   }
   if ($('wVlBtn')) $('wVlBtn').addEventListener('click', openVl);
+  // 지우고 권한에서 빼기(노현우님 전용): 서버가 먼저 무엇이 몇 개인지 세어 보여 주고, '지금 바로' 또는 'N일 보류 뒤'를 골라요
+  const purgeJob = (x) => new Promise(async (ok, no) => {
+    try { const r = await addDoc(collection(fs, 'jobs'), { by: U.uid, at: Date.now(), ...x });
+      const t = setTimeout(() => { un(); no(new Error('서버가 대답하지 않아요')); }, 300000);
+      const un = onSnapshot(r, (sn) => { const y = sn.data(); if (!y || !y.status) return; clearTimeout(t); un(); y.status === 'done' ? ok(y) : no(new Error(y.msg || '못 했어요')); }, () => {});
+    } catch (er) { no(er); }
+  });
+  document.body.insertAdjacentHTML('beforeend', `
+<div class="modal" id="wPgModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>지우고 권한에서 빼기 ${crTag()}</h2>
+  <p class="note" id="wPgWho"></p><div class="wpgl" id="wPgList"></div>
+  <div class="wpgo" id="wPgOpts">
+    <label class="chk" id="wPgOnlyL"><input type="radio" name="wPg" value="only"><span><b>명단에서만 빼기</b><br><small>새 일지를 만들 수 없게만 해요. 이미 만든 일지와 계정은 그대로 남아요.</small></span></label>
+    <label class="chk"><input type="radio" name="wPg" value="later" checked><span><b>보류했다가 <input type="number" id="wPgDays" min="1" max="365" value="7" inputmode="numeric">일 뒤에 지우기</b><br><small>새 일지 허락 명단에서는 바로 빠져요. 그 사람이 일지를 열면 '권한이 끝나 며칠 뒤 지워진다'는 안내 창이 떠서, 그동안 필요한 내용을 내보낼 수 있어요. 지우기 전에는 사용 현황에서 취소할 수 있어요.</small></span></label>
+    <label class="chk"><input type="radio" name="wPg" value="now"><span><b>지금 바로 완전히 지우기</b><br><small>위 내용이 바로 모두 지워지고 되돌릴 수 없어요.</small></span></label>
+  </div>
+  <div class="actions"><button class="ghost" id="wPgNo">취소</button><button class="go wdgo" id="wPgGo">진행</button></div><div class="msg" id="wPgMsg"></div></div></div>`);
+  { const st = document.createElement('style'); st.textContent = `#wPgModal .wpgl { font-size: 13px; line-height: 1.7; background: var(--kf3f6fb, #f3f6fb); border-radius: 10px; padding: 8px 12px; margin: 6px 0 10px; } #wPgModal .wpgl:empty { display: none; }
+#wPgModal .wpgo label { display: flex; gap: 8px; align-items: flex-start; padding: 8px 2px; border-top: 1px solid var(--line, #e3e7ee); font-size: 14px; } #wPgModal .wpgo small { color: var(--mute, #6b7385); font-size: 12.5px; line-height: 1.5; } #wPgModal .wpgo input[type=radio] { margin-top: 3px; }
+#wPgModal #wPgDays { width: 52px; height: 28px; border: 1px solid var(--line, #d9e1ee); border-radius: 8px; text-align: center; font: inherit; font-weight: 700; margin: 0 2px; }
+#wPgModal .wdgo { background: #d93025 !important; }`; document.head.appendChild(st); }
+  let pgCur = null;
+  $('wPgNo').addEventListener('click', () => close('wPgModal')); $('wPgModal').querySelector('.wclose').addEventListener('click', () => close('wPgModal'));
+  // o: { uid } 또는 { email }(새 일지 허락 명단에서), name, allowList(명단에서 연 것), done(끝난 뒤 할 일)
+  W.purgeAsk = async (o) => {
+    pgCur = o; const nm = o.name || o.email || '이 사람';
+    $('wPgWho').textContent = `${nm}님에 대해 서버가 남은 것을 세는 중…`; $('wPgList').innerHTML = ''; say('wPgMsg', '');
+    $('wPgOnlyL').style.display = o.allowList ? '' : 'none'; document.querySelector('#wPgModal input[value=' + (o.allowList ? 'only' : 'later') + ']').checked = true;
+    $('wPgGo').disabled = true; open('wPgModal');
+    try {
+      const R = (await purgeJob({ kind: 'purge-user', ...(o.uid ? { uid: o.uid } : { email: o.email }), dry: true })).result || {};
+      const lines = [...(R.own || []).map((x) => `· ${nm}님이 주인인 일지 — 날짜 기록 ${x.days}개${x.others ? ` (함께 쓰는 사람 ${x.others}명도 더는 못 봐요)` : ''}`),
+        ...((R.mem || []).length ? [`· 다른 일지 ${R.mem.length}개의 공유 명단·이름·알림 설정·접속 기록 ${R.vlog}개 (그 일지 내용은 그대로)`] : []),
+        ...((R.misc || []).length ? ['· ' + R.misc.join(', ')] : [])];
+      $('wPgWho').textContent = `${nm}님(${R.email || o.email || '메일 모름'})` + (R.noAcct ? ' — 아직 로그인한 적이 없어서 지울 흔적이 없어요. 진행하면 명단에서만 빠져요.' : lines.length ? '에게 남아 있는 것:' : ' — 남은 흔적이 없어요.');
+      $('wPgList').innerHTML = lines.map(esc).join('<br>');
+      $('wPgOpts').hidden = !!R.noAcct; $('wPgOpts').style.display = R.noAcct ? 'none' : ''; $('wPgGo').disabled = false;
+    } catch (er) { $('wPgWho').textContent = '세지 못했어요: ' + (er.message || er); }
+  };
+  $('wPgGo').addEventListener('click', async () => {
+    const o = pgCur; if (!o) return; const nm = o.name || o.email || '이 사람';
+    const how = $('wPgOpts').hidden ? 'now' : (document.querySelector('#wPgModal input[name=wPg]:checked') || {}).value;
+    const days = Math.max(1, Math.min(365, Math.round(+$('wPgDays').value || 7)));
+    if (how === 'now' && !$('wPgOpts').hidden && !confirm(`정말 지금 지울까요? ${nm}님의 일지 내용과 로그인 계정이 완전히 사라지고 되돌릴 수 없어요.`)) return;
+    $('wPgGo').disabled = true; say('wPgMsg', '서버에 부탁하는 중…');
+    try {
+      let msg;
+      if (how === 'only') { await updateDoc(doc(fs, 'config', 'allow'), 'emails', arrayRemove(o.email), new FieldPath('names', o.email), deleteField()); msg = '명단에서 뺐어요. 이미 만든 일지는 그대로 남아요.'; }
+      else msg = (await purgeJob({ kind: 'purge-user', ...(o.uid ? { uid: o.uid } : { email: o.email }), ...(how === 'later' ? { days } : {}) })).msg;
+      close('wPgModal'); $('wPgGo').disabled = false; if (o.done) o.done(msg); else alert(msg);
+    } catch (er) { $('wPgGo').disabled = false; say('wPgMsg', '못 했어요: ' + (er.message || er), true); }
+  });
+  $('wVlBody').addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-pcancel]');
+    if (c) { if (!confirm('보류 중인 지우기를 취소할까요? 새 일지 허락 명단에 있었다면 다시 넣어 둬요.')) return; c.disabled = true; try { const y = await purgeJob({ kind: 'purge-cancel', uid: c.dataset.pcancel }); await openVl(); say('wVlMsg', y.msg); } catch (er) { c.disabled = false; alert('못 했어요: ' + (er.message || er)); } return; }
+    const b = e.target.closest('[data-purge]'); if (!b) return;
+    W.purgeAsk({ uid: b.dataset.purge, name: b.dataset.nm, done: async (msg) => { await openVl(); say('wVlMsg', msg); } });
+  });
 }
 
 // ── 새 판 자동 적용: 열어 둔 일지도 5분마다·돌아올 때마다 새 판을 확인해서, 쓰는 중이 아니면 저절로 새로고침해요
