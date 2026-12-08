@@ -1150,6 +1150,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal #wCalSet[hidden], #wCalModal [hidden] { display: none !important; }
 #wCalModal .wcsec { display: flex; gap: 6px; } #wCalModal .wcsec input { flex: 1; min-width: 0; }
 #wCalModal input.wcpick { cursor: pointer; caret-color: transparent; text-overflow: ellipsis; }
+#wCalModal .wcq { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 13px; font-weight: 700; line-height: 22px; cursor: pointer; margin-left: auto; }
+#wCalModal .wcqrow { display: flex; align-items: center; gap: 6px; }
+#wHelpModal { z-index: 10060; } #wHelpModal .sheet { max-width: 440px; } #wHelpModal .hb { font-size: 14px; line-height: 1.65; } #wHelpModal .hb p { margin: 0 0 10px; } #wHelpModal .hb pre { margin: 4px 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--kf4f6fa, #f4f6fa); font: inherit; font-size: 13.5px; white-space: pre-wrap; }
 #wKwModal { z-index: 10060; } #wKwModal .sheet { max-width: 420px; }
 #wKwModal .wkwbox { min-height: 88px; max-height: 40vh; overflow: auto; padding: 10px 12px; border: 1px solid var(--k9fb2d4, #c9d3e6); border-radius: 10px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; outline: none; background: var(--kffffff, #fff); }
 #wKwModal .wkwbox:focus { border-color: var(--blue, #1f5bc4); }
@@ -1174,14 +1177,15 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
       <div class="wcr"><span>그 밖에 시각이 없는 줄</span><select data-k="untimed"></select></div>
       <div class="wcsub" style="border-top:1px solid var(--line,#e3e7ee);padding-top:8px">시각이 없는 줄은 <select id="wCalUat" aria-label="시각이 없는 줄을 넣을 때"><option value="">하루 종일 일정으로</option><option value="05:00">오전 5시</option><option value="05:30">오전 5시 30분</option><option value="06:00">오전 6시</option><option value="06:30">오전 6시 30분</option><option value="07:00">오전 7시</option><option value="07:30">오전 7시 30분</option><option value="08:00">오전 8시</option><option value="08:30">오전 8시 30분</option><option value="09:00">오전 9시</option><option value="09:30">오전 9시 30분</option><option value="10:00">오전 10시</option><option value="10:30">오전 10시 30분</option><option value="11:00">오전 11시</option><option value="11:30">오전 11시 30분</option><option value="12:00">오후 12시</option><option value="12:30">오후 12시 30분</option><option value="13:00">오후 1시</option><option value="13:30">오후 1시 30분</option><option value="14:00">오후 2시</option><option value="14:30">오후 2시 30분</option><option value="15:00">오후 3시</option><option value="15:30">오후 3시 30분</option><option value="16:00">오후 4시</option><option value="16:30">오후 4시 30분</option><option value="17:00">오후 5시</option><option value="17:30">오후 5시 30분</option><option value="18:00">오후 6시</option><option value="18:30">오후 6시 30분</option><option value="19:00">오후 7시</option><option value="19:30">오후 7시 30분</option><option value="20:00">오후 8시</option><option value="20:30">오후 8시 30분</option><option value="21:00">오후 9시</option><option value="21:30">오후 9시 30분</option><option value="22:00">오후 10시</option><option value="22:30">오후 10시 30분</option><option value="23:00">오후 11시</option><option value="23:30">오후 11시 30분</option></select> <span id="wCalUatTail" hidden>일정으로</span></div>
       <div class="wcsub">시작 시각만 적혀 있으면 <select id="wCalDur" aria-label="일정 길이"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select> 일정으로</div>
-      <label class="chk wcsub"><input type="checkbox" id="wCalCancel"> '- 취소'가 붙은 줄은 넣지 않기</label></div>
-    <div class="aur" style="margin-top:10px"><button type="button" class="go" id="wCalSave" style="border:0;background:var(--blue,#1f5bc4);color:#fff;border-radius:8px;padding:6px 14px;font-weight:700">저장하고 맞추기</button><button type="button" class="autest" id="wCalNow" title="앞 7일·뒤 90일을 지금 다시 맞춰요">지금 맞추기</button><button type="button" class="autest wdanger" id="wCalClear">넣은 일정 모두 지우기</button></div>
+      <div class="wcqrow"><label class="chk wcsub" style="flex:1"><input type="checkbox" id="wCalCancel"> '- 취소'가 붙은 줄은 넣지 않기</label><button type="button" class="wcq" data-h="cancel" aria-label="'- 취소' 설명">?</button></div></div>
+    <div class="aur" style="margin-top:10px"><button type="button" class="go" id="wCalSave" style="border:0;background:var(--blue,#1f5bc4);color:#fff;border-radius:8px;padding:6px 14px;font-weight:700">저장하고 맞추기</button><button type="button" class="autest" id="wCalNow" title="앞 7일·뒤 90일을 지금 다시 맞춰요">지금 맞추기</button><button type="button" class="autest wdanger" id="wCalClear">넣은 일정 모두 지우기</button><button type="button" class="wcq" data-h="btns" aria-label="단추 설명">?</button></div>
     <div class="wst" id="wCalSt"></div>
   </div>
   <div class="aubox" id="wCalAdm" hidden><div class="auh"><b>Google 연결 설정 ${crTag()}</b></div>
     <p class="wstat">서버가 캘린더 허락을 바꿀 때 쓰는 '클라이언트 보안 비밀번호'예요. 로그인에 쓰는 OAuth 클라이언트(${GCID.slice(0, 12)}…)의 것을 넣어 주세요. 저장하면 서버만 읽을 수 있어요(다시 볼 수 없어요).</p>
     <div class="wcsec"><input class="tin" type="password" id="wCalSec" placeholder="GOCSPX-…" autocomplete="new-password"><button type="button" class="go" id="wCalSecGo">저장</button></div></div>
   <div class="actions"><button class="ghost" id="wCalNo">닫기</button></div></div></div>
+<div class="modal" id="wHelpModal" role="dialog" aria-modal="true"><div class="sheet"><h2 id="wHelpH"></h2><div class="hb" id="wHelpB"></div><div class="actions"><button class="go" id="wHelpOk">알겠어요</button></div></div></div>
 <div class="modal" id="wKwModal" role="dialog" aria-modal="true"><div class="sheet"><h2 id="wKwH">낱말</h2><p class="note" id="wKwN"></p>
   <div class="wkwbox" id="wKwBox" contenteditable="plaintext-only" role="textbox" aria-multiline="true" spellcheck="false"></div>
   <div class="actions"><button class="ghost" id="wKwNo">취소</button><button class="go" id="wKwGo">확인</button></div></div></div>`);
@@ -1268,6 +1272,21 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     wCalSkip: ['넣지 않을 근무', '이 근무는 캘린더에 넣지 않아요. 예) 비, 휴 (쉼표나 줄바꿈으로 나눠요)'],
     rule: ['낱말', '이 낱말이 들어간 일정 줄은 고른 캘린더로 가요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
   };
+  const HELP = {
+    cancel: ['\'- 취소\'가 붙은 줄은 넣지 않기', `<p>일정을 취소했을 때 그 일정 <b>바로 아래 줄</b>에 <b>- 취소</b>를 적으면, 캘린더에 넣지 않아요. 이미 들어가 있던 일정이면 캘린더에서 지워요.</p>
+<pre>• 치과 3시
+  - 취소</pre>
+<p>제목 끝에 붙여도 같아요: <b>• 치과 3시 - 취소</b></p>
+<p><b>규칙의 '넣지 않기'와 다른 점</b><br>규칙은 일정 <b>제목</b>에 든 낱말만 봐요. 그래서 규칙에 '취소'를 넣어도 위처럼 <b>아래 줄</b>에 적은 '- 취소'는 못 잡아요. 이 체크는 아래 줄까지 봐요.</p>
+<p>끄면 취소한 일정도 캘린더에 그대로 남아요(제목에 '- 취소'가 붙은 채로).</p>
+<p>'- 완료'는 상관없어요 — 완료한 일정은 그대로 캘린더에 남고 제목에 '- 완료'가 붙어요.</p>`],
+    btns: ['단추 차이', `<p><b>저장하고 맞추기</b> — 위 설정을 저장하고, 바뀐 설정대로 캘린더를 한 번 다시 맞춰요(앞 7일·뒤 90일). 설정을 바꿨으면 이걸 눌러요.</p>
+<p><b>지금 맞추기</b> — 설정은 그대로 두고 캘린더만 지금 다시 맞춰요. 평소엔 일지를 고치면 1~2분 안에 저절로 맞춰지니 누를 일이 거의 없어요. 캘린더에서 실수로 지운 일정을 되살리거나, 바로 확인하고 싶을 때 써요.</p>
+<p><b>넣은 일정 모두 지우기</b> — 달력 연동이 캘린더에 넣은 일정을 전부 지우고 연동을 꺼요. 예전에 넣어 두었던 생활일지 일정도 연동이 이어받았으면 같이 지워져요. 내가 캘린더에 직접 만든 일정은 지우지 않고, 일지 내용도 그대로예요. 다시 켜고 맞추면 다시 들어가요.</p>`],
+  };
+  $('wCalModal').addEventListener('click', (e) => { const q = e.target.closest && e.target.closest('.wcq'); if (!q) return; const h = HELP[q.dataset.h]; if (!h) return; $('wHelpH').textContent = h[0]; $('wHelpB').innerHTML = h[1]; $('wHelpModal').classList.add('on'); });
+  $('wHelpOk').addEventListener('click', () => $('wHelpModal').classList.remove('on'));
+  $('wHelpModal').addEventListener('click', (e) => { if (e.target.id === 'wHelpModal') $('wHelpModal').classList.remove('on'); });
   let kwT = null;
   function pick(inp) {
     if (!inp) return; const k = KW[inp.id] || KW.rule; kwT = inp;
