@@ -1202,7 +1202,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
       <div class="wcf"><span>캘린더</span><select data-k="memo"></select></div></div>
     <div class="aubox"><div class="auh"><b>일정 줄</b></div>
       <div class="wcf"><span>제외</span><input class="tin wcpick" id="wCalExc" placeholder="예) 보강, 대근" readonly></div>
-      <div class="wch"><b>규칙</b> · 이 낱말이 들어간 일정은 고른 캘린더로 가요. 두 규칙에 다 맞으면 위에 있는 규칙을 따라요(≡를 꾹 눌러 끌면 순서 바꾸기).</div>
+      <div class="wch wcqrow"><span style="flex:1"><b>규칙</b> · 낱말이 들어간 일정은 고른 캘린더로 가요</span><button type="button" class="wcq" data-h="rules" aria-label="규칙 설명">?</button></div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
       <div class="wcsep"></div>
       <div class="wcf"><span>그 밖의 줄</span><select data-k="other" aria-label="규칙에 안 맞는 줄을 넣을 캘린더"></select></div>
@@ -1337,6 +1337,13 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     rule: ['낱말', '이 낱말이 들어간 일정 줄은 고른 캘린더로 가요. 여러 개는 쉼표나 줄바꿈으로 나눠요.'],
   };
   const HELP = {
+    rules: ['일정 줄 규칙', `<p>왼쪽 칸의 낱말이 일정 제목에 들어 있으면, 오른쪽에서 고른 캘린더로 넣어요. 낱말은 쉼표로 여러 개 쓸 수 있어요.</p>
+<pre>운동, 헬스, 수영  →  운동 캘린더</pre>
+<p><b>두 규칙에 다 맞으면 위에 있는 규칙</b>을 따라요.</p>
+<pre>• 소방 운동</pre>
+<p>이 일정은 '소방' 규칙과 '운동' 규칙에 다 맞아요. 이때는 목록에서 <b>더 위에 있는 규칙</b>의 캘린더 하나에만 들어가요. 운동 캘린더로 보내고 싶으면 '운동' 규칙을 '소방' 위로 올려요.</p>
+<p><b>순서 바꾸기</b> — 규칙 오른쪽 <b>≡</b>를 꾹 누르면 떠올라요. 그대로 위아래로 끌어 옮기고, <b>저장하고 맞추기</b>를 눌러요. (PC는 마우스로 바로 끌어요)</p>
+<p>어느 규칙에도 맞지 않는 줄은 아래 <b>그 밖의 줄</b>에서 고른 캘린더로 가요. 위 <b>제외</b> 낱말이 든 줄은 규칙보다 먼저 빠져요.</p>`],
     cancel: ['\'- 취소\'가 붙은 줄은 넣지 않기', `<p>일정을 취소했을 때 그 일정 <b>바로 아래 줄</b>에 <b>- 취소</b>를 적으면, 캘린더에 넣지 않아요. 이미 들어가 있던 일정이면 캘린더에서 지워요.</p>
 <pre>• 치과 3시
   - 취소</pre>
