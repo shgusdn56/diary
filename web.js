@@ -98,7 +98,7 @@ const say = (id, t, bad) => {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#wNotiModal button, #wPdfModal button'); if (b) lastBtn = b; }, true);
 const ref = () => doc(fs, 'spaces', SID);
-onSnapshot(ref(), (s) => { if (s.exists()) { space = { id: s.id, ...s.data() }; W.SPACE = space; if ($('wShareModal').classList.contains('on')) drawMembers(); } }, () => {});
+onSnapshot(ref(), (s) => { if (s.exists()) { space = { id: s.id, ...s.data() }; W.SPACE = space; ftKick(); if ($('wShareModal').classList.contains('on')) drawMembers(); } }, () => {});
 $('wMembers').addEventListener('change', async (e) => {
   const m = e.target.dataset.m; if (!m) return;
   try { await updateDoc(ref(), new FieldPath('roles', m), e.target.value); say('wShareMsg', '바꿨어요. 다음에 열 때부터 적용돼요.'); } catch (er) { say('wShareMsg', '바꾸지 못했어요: ' + (er.code || er.message), true); }
@@ -996,20 +996,35 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   }
   // 사용 현황: 사람마다 한 줄 + 기기(기종·브라우저)마다 마지막 접속 — 제작자만 봐요
   const ua = devOf(navigator.userAgent), dk = shortHash(model + '|' + ua);
-  setDoc(doc(fs, 'usage', U.uid), { email: U.email || '', name: myName(), at: Date.now(), b: BUILD_NOW, sid: SID, own: space.owner === U.uid, devs: { [dk]: { ua, model, at: Date.now(), b: BUILD_NOW } } }, { merge: true }).catch(() => {});
+  const push = !!devId() && 'Notification' in window && Notification.permission === 'granted'; // 이 기기로 알림을 받는지
+  setDoc(doc(fs, 'usage', U.uid), { email: U.email || '', name: myName(), at: Date.now(), b: BUILD_NOW, sid: SID, own: space.owner === U.uid, devs: { [dk]: { ua, model, at: Date.now(), b: BUILD_NOW, push } } }, { merge: true }).catch(() => {});
 })();
+// 사용 현황에 '쓰는 기능'도 한 줄(켜고 끈 것만): 수정 알림·오늘 일정 알림·달력 연동·PDF 백업 — 바뀌었을 때만 적어요(일지 내용은 아님)
+W.ftCal = null; let ftT = 0;
+function ftKick() {
+  clearTimeout(ftT); ftT = setTimeout(() => {
+    if (W.ftCal === null) return; // 달력 설정을 아직 못 읽었으면 기다려요
+    const mJ = nset.mJ && typeof nset.mJ === 'object' ? nset.mJ : {}, pdf = (space.owner === U.uid && space.pdf) || {};
+    const ft = { edit: nset.on === true, morn: (nset.mOn === true ? 1 : 0) + Object.keys(mJ).length, cal: W.ftCal.st, calAt: W.ftCal.at || 0, pdf: pdf.on === true };
+    const k = 'diary.ft.' + U.uid, j = JSON.stringify({ ...ft, calAt: Math.floor(ft.calAt / 36e5) }); // 맞춘 때는 시간 단위로만 비교(자주 쓰지 않게)
+    let was = ''; try { was = localStorage.getItem(k) || ''; } catch (e) {}
+    if (was === j) return;
+    setDoc(doc(fs, 'usage', U.uid), { ft: { ...ft, at: Date.now() } }, { merge: true }).then(() => { try { localStorage.setItem(k, j); } catch (e) {} }).catch(() => {});
+  }, 4000);
+}
+onSnapshot(nref(), () => ftKick(), () => {});
 // 알려 두기: 구성원은 '주인이 들어온 기록을 볼 수 있어요', 다른 일지 주인은 '제작자는 마지막 사용일·버전만 봐요'
 (() => {
   const note = $('wShareNote'); if (!note) return;
   const add = () => {
     if (note.querySelector('.wvnote')) return;
     const s = document.createElement('span'); s.className = 'wvnote';
-    s.textContent = CREATOR ? ' 누가 언제·어떤 기기로 들어왔는지는 메뉴 → 접속 기록에서 볼 수 있어요(노현우님만).' : ' 일지를 연 시각과 기기 종류(휴대폰 기종·브라우저)는 서비스 관리를 위해 제작자만 볼 수 있어요. 일지 내용은 남지 않아요.';
+    s.textContent = CREATOR ? ' 누가 언제·어떤 기기로 들어왔는지와 켜 둔 기능은 메뉴 → 사용 현황에서 볼 수 있어요(노현우님만).' : ' 일지를 연 시각, 기기 종류(휴대폰 기종·브라우저), 알림·달력 연동을 켰는지는 서비스 관리를 위해 제작자만 볼 수 있어요. 일지 내용은 남지 않아요.';
     note.appendChild(s);
   };
   new MutationObserver(add).observe(note, { childList: true, characterData: true, subtree: true }); add();
 })();
-// 메뉴 '접속 기록'(제작자 전용): 일지별로 사람마다 마지막 접속 → 이름을 누르면 위에 쓰는 기기·버전, 아래에 그 사람의 접속 내역(7일)
+// 메뉴 '사용 현황'(제작자 전용): 일지별로 사람마다 마지막 접속 → 이름을 누르면 켜 둔 기능, 쓰는 기기·버전, 그 사람의 접속 내역(7일)
 {
   const st5 = document.createElement('style');
   st5.textContent = `#wVlBody { max-height: 64vh; overflow: auto; margin-top: 6px; }
@@ -1023,11 +1038,16 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 .wjs .wugh { align-items: center; padding-bottom: 10px; } .wjs .wugh small { flex: 1; min-width: 0; }
 .wjsb { flex: none; border: 1px solid var(--blue, #1f5bc4); background: transparent; color: var(--blue, #1f5bc4); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; } .wjsb:disabled { opacity: .5; }
 .wjs .wlr em { font-style: normal; font-weight: 700; color: var(--blue, #1f5bc4); margin-left: 4px; } .wjs .wlr { padding: 8px 12px; } .wjs .wjsum { border-top-style: solid; background: var(--blue-l, #e8f0fe); }
+.wft { padding: 0 12px 6px 14px; font-size: 12.5px; line-height: 1.7; color: var(--txt, #1f2329); } .won { color: #188038; font-weight: 700; }
+.wtag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: #e6f4ea; color: #188038; } .wtag.bad { background: #fef0e1; color: #e8710a; }
+.wsl > summary { list-style: none; cursor: pointer; } .wsl > summary::-webkit-details-marker { display: none; } .wsl > summary span::after { content: '›'; display: inline-block; margin-left: 6px; width: 8px; text-align: center; transition: transform .15s; } .wsl[open] > summary span::after { transform: rotate(90deg); }
+.wsl:first-of-type > summary { border-top-style: solid; } .wsn { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 12px 9px; } .wsn span { font-size: 12.5px; background: var(--blue-l, #e8f0fe); color: var(--blue-d, #174ea6); border-radius: 999px; padding: 2px 9px; } .wsn i { font-style: normal; font-size: 11px; } .wsn em { font-style: normal; font-size: 12.5px; color: var(--mute, #6b7385); }
 .wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
   document.head.appendChild(st5);
   document.body.insertAdjacentHTML('beforeend', `
-<div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>접속 기록</h2>
-  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 쓰는 기기·버전과 7일 동안 언제 어떻게 들어왔는지가 나와요. 일지 내용은 남지 않아요.</p>
+<div class="modal" id="wVlModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>사용 현황</h2>
+  <p class="note">일지별로 누가 마지막으로 언제 들어왔는지예요. 이름을 누르면 켜 둔 기능(알림·달력 연동·PDF 백업), 쓰는 기기·버전, 7일 동안 언제 어떻게 들어왔는지가 나와요. 켜 둔 기능은 그 사람이 마지막으로 앱을 열었을 때 기준이에요. 일지 내용은 남지 않아요.</p>
+  <div class="wug wsum" id="wVlSum" hidden></div>
   <div class="wug wjs"><div class="wugh">일지 개수<small>내용은 안 봐요</small><button type="button" class="wjsb" id="wJStat">세기</button></div><div id="wJsBody"></div></div>
   <div id="wVlBody"></div><div class="msg" id="wVlMsg"></div></div></div>`);
   // 일지 개수 세기: 서버가 사람마다 일지 개수만 세어 와요(서버 계정이 읽어서 '관리자 열람' 알림이 가지 않아요)
@@ -1044,14 +1064,20 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   });
   $('wVlModal').querySelector('.wclose').addEventListener('click', () => close('wVlModal'));
   const acct = $('wAcct');
-  if (acct && CREATOR) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"><span>접속 기록</span>${crTag()}<span class="chev">›</span></button>`); // 접속 기록은 관리자(제작자)만
+  if (acct && CREATOR) acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wVlBtn" type="button"><span>사용 현황</span>${crTag()}<span class="chev">›</span></button>`); // 사용 현황은 관리자(제작자)만
   const when = (t) => { if (!t) return ''; const d = new Date(t), m = Math.round((Date.now() - t) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   const ver = (b) => b ? `v${esc(b)}${b < BUILD_NOW ? ' <span class="wold">옛 버전</span>' : ''}` : '버전 모름';
   const how = (ua) => esc(String(ua || '').replace(/^[^·]+· /, '')); // 'OS · 브라우저 · 홈 화면 앱' → 브라우저·방식만
   // 위: 쓰는 기기(기기마다 기종 · 브라우저/방식 · 버전)
   const devHtml = (x) => { const ds = Object.values(x.devs || {}).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 5);
-    return ds.length ? ds.map((d) => `<div><b>${esc(d.model || '기종 모름')}</b> · ${how(d.ua)} · ${ver(d.b || x.b)}</div>`).join('')
+    return ds.length ? ds.map((d) => `<div><b>${esc(d.model || '기종 모름')}</b> · ${how(d.ua)} · ${ver(d.b || x.b)}${d.push === true ? ' · <span class="won">알림 받음</span>' : d.push === false ? ' · 알림 안 받음' : ''}</div>`).join('')
       : `<div>기기 정보는 이 사람이 새 버전으로 열면 보여요 · ${ver(x.b)}</div>`; };
+  // 켜 둔 기능(그 사람이 마지막으로 열었을 때 기준)
+  const calTxt = (f) => f.cal === 'on' ? `<span class="won">켜짐</span>${f.calAt ? ` (마지막으로 맞춘 때 ${esc(when(f.calAt))})` : ''}` : f.cal === 'bad' ? '<span class="wold">연결 풀림</span>' : f.cal === 'conn' ? '연결만 함' : '안 씀';
+  const onOff = (v) => v ? '<span class="won">켜짐</span>' : '꺼짐';
+  const ftHtml = (x) => { const f = x.ft; if (!f) return '<div class="wft">켜 둔 기능은 이 사람이 새 버전으로 열면 보여요</div>';
+    return `<div class="wft"><div>달력 연동: ${calTxt(f)}</div><div>수정 알림: ${onOff(f.edit)} · 오늘 일정 알림: ${f.morn ? `<span class="won">${f.morn}개 일지</span>` : '꺼짐'}${x.own ? ` · PDF 백업: ${onOff(f.pdf)}` : ''}</div></div>`; };
+  const tags = (x) => { const f = x.ft || {}; return (f.cal === 'on' ? '<span class="wtag">달력</span>' : f.cal === 'bad' ? '<span class="wtag bad">달력 풀림</span>' : '') + (Object.values(x.devs || {}).some((d) => d.push === true) || f.edit || f.morn ? '<span class="wtag">알림</span>' : ''); };
   // 아래: 그 사람의 접속 내역(일지마다 최근 기록을 한 번만 받아 와서 사람별로 나눠요)
   const logCache = new Map();
   async function personLog(sid, uid, box) {
@@ -1075,8 +1101,22 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
         xs.sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.at || 0) - (a.at || 0));
         const ow = xs.find((x) => x.own), title = sid === SID ? '내 일지' : `${esc((ow && (ow.name || ow.email)) || '이름 모름')}님의 일지`;
         return `<div class="wug"><div class="wugh">${title}<small>· ${xs.length}명</small></div>`
-          + xs.map((x) => `<details class="wup" data-sid="${esc(sid)}" data-uid="${esc(x.id)}"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span><span class="wt">${esc(when(x.at))}</span></summary><div class="wdev">${devHtml(x)}</div><div class="wplog"></div></details>`).join('') + '</div>';
+          + xs.map((x) => `<details class="wup" data-sid="${esc(sid)}" data-uid="${esc(x.id)}"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span>${tags(x)}<span class="wt">${esc(when(x.at))}</span></summary>${ftHtml(x)}<div class="wdev">${devHtml(x)}</div><div class="wplog"></div></details>`).join('') + '</div>';
       }).join('');
+      // 맨 위 모아 보기: 전체 몇 명 중 달력 연동·알림을 쓰는 사람
+      const all = u.docs.map((d) => d.data()), n = all.length, cnt = (fn) => all.filter(fn).length;
+      const sm = $('wVlSum'); sm.hidden = !n;
+      const nm = (x) => esc(x.name || x.email || '이름 모름'), F = (x) => x.ft || {};
+      // 줄을 누르면 해당하는 사람 이름이 펼쳐져요
+      const line = (l, fn, extra) => { const xs = all.filter(fn).sort((a, b) => (b.at || 0) - (a.at || 0));
+        return `<details class="wsl"><summary class="wlr"><b>${l}</b><span>${xs.length}명${extra || ''}</span></summary><div class="wsn">${xs.length ? xs.map((x) => `<span>${nm(x)}${extra && F(x).cal === 'bad' ? ' <i class="wold">풀림</i>' : ''}</span>`).join('') : '<em>없어요</em>'}</div></details>`; };
+      const bad = cnt((x) => F(x).cal === 'bad');
+      sm.innerHTML = `<div class="wugh"><span style="flex:none">모아 보기</span><small>전체 ${n}명 · 켜 둔 기능은 새 버전으로 연 사람만 세요(${cnt((x) => x.ft)}명) · 누르면 누군지 보여요</small></div>`
+        + line('달력 연동', (x) => F(x).cal === 'on' || F(x).cal === 'bad', bad ? ` · 연결 풀림 ${bad}명` : '')
+        + line('휴대폰 알림 받음', (x) => Object.values(x.devs || {}).some((d) => d.push === true))
+        + line('수정 알림', (x) => F(x).edit) + line('오늘 일정 알림', (x) => F(x).morn) + line('PDF 백업(주인)', (x) => F(x).pdf)
+        + line('최신 버전(v' + BUILD_NOW + ')', (x) => (x.b || 0) >= BUILD_NOW) + line('7일 안에 연 사람', (x) => Date.now() - (x.at || 0) < 7 * 864e5)
+        + line('새 버전을 아직 안 연 사람', (x) => !x.ft);
       $('wVlBody').querySelectorAll('.wup').forEach((el) => el.addEventListener('toggle', () => { if (el.open) personLog(el.dataset.sid, el.dataset.uid, el.querySelector('.wplog')); }));
       say('wVlMsg', '');
     } catch (er) { say('wVlMsg', '불러오지 못했어요: ' + (er.code || er.message), true); }
@@ -1184,7 +1224,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wcqrow label.chk input { width: 18px; height: 18px; margin: 0; }
 #wCalModal .wcq { width: 28px; height: 28px; min-width: 28px; line-height: 26px; }
 #wCalModal .wcbtns button { height: 44px; }
-#wCalModal .wcl { margin: -2px 0 6px; font-size: 12.5px; color: var(--mute, #6b7385); } #wCalModal .wcl.bad { color: #d93025; }
+#wCalModal .wcl { margin: 10px 2px 0; font-size: 12.5px; color: var(--mute, #6b7385); } #wCalModal .wcl.bad { color: #d93025; }
 #wOffModal { z-index: 10060; } #wOffModal .sheet { max-width: 420px; } #wOffModal .hb { font-size: 14px; line-height: 1.65; } #wOffModal .hb p { margin: 0 0 10px; } #wOffModal label.chk { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e3e7ee); border-radius: 10px; font-size: 14px; line-height: 1.5; } #wOffModal label.chk input { width: 18px; height: 18px; margin-top: 2px; flex: none; } #wOffModal .go.wdgo { background: #d93025; }
 #wCalModal .wcq { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 13px; font-weight: 700; line-height: 22px; cursor: pointer; margin-left: auto; }
 #wCalModal .wcqrow { display: flex; align-items: center; gap: 6px; }
@@ -1195,8 +1235,9 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wKwModal .wkwbox:empty::before { content: attr(data-ph); color: var(--mute, #6b7385); }`;
   document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', `
-<div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2><p class="wcl" id="wCalLast" hidden></p>
+<div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2>
   <p class="note">일지에 적은 근무·메모·일정을 <b>내 Google 캘린더</b>에 넣어요. 일지를 고치거나 '내일로' 옮기거나 '- 완료'를 붙이면 1~2분 안에 캘린더도 따라 바뀌어요(앱을 닫아 둬도). 같이 쓰는 분은 각자 켜야 그분 캘린더에 들어가요.</p>
+  <p class="wcl" id="wCalLast" hidden></p>
   <div class="aubox"><div class="auh"><b>Google 캘린더</b></div><p class="wstat" id="wCalConnSt"></p>
     <ol class="wstat" id="wCalHelp" style="margin:2px 0 8px;padding-left:18px;line-height:1.55"><li><b>Google에서 확인하지 않은 앱</b> 화면이 나오면 <b>고급</b>(또는 고급 설정) → 맨 아래 <b>shgusdn56.github.io(으)로 이동</b>을 눌러요 — 생활일지가 아직 Google 심사를 받지 않아서 나오는 화면이에요</li><li>캘린더 권한 <b>체크 칸을 모두 체크</b>하고 계속을 눌러요</li><li>연결되면 바로 지금 설정대로 캘린더에 넣기 시작해요 — 설정을 바꾸면 <b>저장하고 맞추기</b></li></ol>
     <div class="aur"><button type="button" class="go" id="wCalLink">연결하기</button><button type="button" class="autest wdanger" id="wCalUnlink" hidden>연동 해제</button></div></div>
@@ -1209,7 +1250,7 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
     <div class="aubox"><div class="auh"><b>메모 칸</b></div>
       <div class="wcf"><span>캘린더</span><select data-k="memo"></select></div></div>
     <div class="aubox"><div class="auh"><b>일정 줄</b></div>
-      <div class="wchd"><span>규칙 <small>이 낱말이 들어가면</small></span><span>캘린더</span><i><button type="button" class="wcq" data-h="rules" aria-label="규칙 설명">?</button></i></div>
+      <div class="wchd"><span>규칙 <small>낱말 키워드</small></span><span>캘린더</span><i><button type="button" class="wcq" data-h="rules" aria-label="규칙 설명">?</button></i></div>
       <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
       <div class="wcf"><span>제외</span><input class="tin wcpick" id="wCalExc" placeholder="예) 보강, 대근" readonly></div>
       <div class="wcsep"></div>
@@ -1429,7 +1470,8 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   const openCal = () => { closeMenu(); calSay(''); drawn = false; draw(); $('wCalAdm').hidden = !CREATOR; open('wCalModal'); if (cfg.conn && !cfg.conn.bad) calJob('cal-cals', {}, '캘린더 목록을 새로 불러오는 중…').then(() => { if (drawn) { const keep = collect(); cfg = { ...cfg, ...keep }; draw(); } calSay(''); }); };
   const acct = $('wAcct');
   if (acct) { acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wCalBtn" type="button"><span>달력 연동</span><span class="mval" id="wCalVal"></span><span class="chev">›</span></button>`); $('wCalBtn').addEventListener('click', openCal); }
-  onSnapshot(ref(), (s) => { const x = s.exists() ? s.data() : {}; const v = $('wCalVal'); if (v) v.textContent = x.on === true ? '켜짐' : ''; }, () => {});
+  onSnapshot(ref(), (s) => { const x = s.exists() ? s.data() : {}; const v = $('wCalVal'); if (v) v.textContent = x.on === true ? '켜짐' : '';
+    W.ftCal = { st: x.on === true ? (x.conn && x.conn.bad ? 'bad' : 'on') : (x.conn ? 'conn' : ''), at: (x.last && x.last.at) || 0 }; ftKick(); }, () => {});
   if (/[?&]cal=1\b/.test(location.search)) setTimeout(openCal, 1500);
 })();
 
