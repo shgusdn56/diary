@@ -28,6 +28,8 @@ jobs:
           case "$LOC" in nam5) R=us-central1;; eur3) R=europe-west1;; *) R=$LOC;; esac
           echo "Firestore: $LOC → functions: $R"
           echo "FN_REGION=$R" > functions/.env
+      - name: 구글 캘린더 API 켜기(달력 연동) — 권한이 없으면 건너뛰어요
+        run: gcloud services enable calendar-json.googleapis.com --project life-diary-1c3b8 || echo "::warning::캘린더 API를 켜지 못했어요. Google Cloud 콘솔에서 'Google Calendar API'를 켜 주세요."
       - run: npm ci
         working-directory: functions
       - name: 올리기

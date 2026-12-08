@@ -1124,6 +1124,174 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(clear, 800); });
 })();
 
+// ── 달력 연동: 일지의 근무·메모·일정 줄을 내 Google 캘린더에 넣고, 일지가 바뀌면 서버(functions/gcal.js)가 1~2분 안에 맞춰요
+//  설정은 calcfg/{나}(나만 읽고 씀). Google 허락은 화면에서 받아 '코드'만 서버에 넘기고, 서버가 바꾼 토큰은 아무도 읽을 수 없는 곳에 둬요
+(() => {
+  const GCID = '500724626014-2767hjbbl5fgd88skef9rdubqi4sr2l2.apps.googleusercontent.com'; // 로그인과 같은 Google 연결
+  const SCOPE = 'openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+  const st = document.createElement('style');
+  st.textContent = `#wCalModal .aubox { margin-top: 10px; }
+#wCalModal .wcr { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line, #e3e7ee); font-size: 14px; }
+#wCalModal .wcr > span { flex: 1 1 auto; min-width: 0; }
+#wCalModal select { font: inherit; font-size: 13.5px; height: 34px; max-width: 58%; padding: 0 8px; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); background: var(--kffffff, #fff); color: inherit; }
+#wCalModal select.off { color: var(--mute, #6b7385); }
+#wCalModal .wcsub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mute, #6b7385); padding: 0 0 8px; }
+#wCalModal .wcsub input.tin { flex: 1 1 120px; padding: 6px 10px; font-size: 13.5px; }
+#wCalModal .wch { font-size: 12.5px; color: var(--mute, #6b7385); padding: 10px 0 4px; border-top: 1px solid var(--line, #e3e7ee); line-height: 1.5; }
+#wCalModal .wcrule { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+#wCalModal .wcrule input.tin { flex: 1 1 0; min-width: 0; width: auto; padding: 6px 10px; font-size: 13.5px; }
+#wCalModal .wcrule select { flex: 1.15 1 0; min-width: 0; max-width: none; }
+#wCalModal .wcrule button, #wCalModal .wcadd { flex: none; height: 32px; min-width: 32px; border-radius: 16px; border: 1px solid var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--mute, #6b7385); font: inherit; font-size: 13px; cursor: pointer; padding: 0 8px; }
+#wCalModal .wcadd { color: var(--blue, #1f5bc4); border-style: dashed; margin: 4px 0 8px; }
+#wCalModal .wcj { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; }
+#wCalModal .wcj input { width: 18px; height: 18px; }
+#wCalModal .aur { flex-wrap: wrap; gap: 6px; }
+#wCalModal .wdanger { color: #d93025; }
+#wCalModal #wCalSet[hidden], #wCalModal [hidden] { display: none !important; }
+#wCalModal .wcsec { display: flex; gap: 6px; } #wCalModal .wcsec input { flex: 1; min-width: 0; }`;
+  document.head.appendChild(st);
+  document.body.insertAdjacentHTML('beforeend', `
+<div class="modal" id="wCalModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>달력 연동</h2>
+  <p class="note">일지에 적은 근무·메모·일정을 <b>내 Google 캘린더</b>에 넣어요. 일지를 고치거나 '내일로' 옮기거나 '- 완료'를 붙이면 1~2분 안에 캘린더도 따라 바뀌어요(앱을 닫아 둬도). 같이 쓰는 분은 각자 켜야 그분 캘린더에 들어가요.</p>
+  <div class="aubox"><div class="auh"><b>Google 캘린더</b></div><p class="wstat" id="wCalConnSt"></p>
+    <div class="aur"><button type="button" class="go" id="wCalLink">연결하기</button><button type="button" class="autest" id="wCalUnlink" hidden>연결 끊기</button></div></div>
+  <div id="wCalSet">
+    <div class="aubox"><div class="auh"><b>사용하기</b>${sw('wCalSw', '달력 연동 사용하기')}</div><p class="wstat" id="wCalLast"></p></div>
+    <div class="aubox"><div class="auh"><b>넣을 일지</b></div><div id="wCalJs"></div></div>
+    <div class="aubox"><div class="auh"><b>어느 캘린더에 넣을지</b></div>
+      <div class="wcr"><span>근무 칸</span><select data-k="work"></select></div>
+      <div class="wcsub" id="wCalWorkOpt"><input class="tin" id="wCalRen" placeholder="이름 바꾸기 예) 당=당번, 야=야간" autocomplete="off"><input class="tin" id="wCalSkip" placeholder="넣지 않을 근무 예) 비, 휴" autocomplete="off"></div>
+      <div class="wcr"><span>메모 칸</span><select data-k="memo"></select></div>
+      <div class="wch">일정 줄 — 이 낱말이 들어간 줄은 정한 캘린더로 (위에서부터 처음 맞는 규칙 하나만, '넣지 않기'는 캘린더에 안 넣어요)</div>
+      <div id="wCalRules"></div><button type="button" class="wcadd" id="wCalAdd">+ 규칙 더하기</button>
+      <div class="wcr"><span>그 밖에 시각이 적힌 줄</span><select data-k="timed"></select></div>
+      <div class="wcr"><span>그 밖에 시각이 없는 줄<br><small style="color:var(--mute,#6b7385)">하루 종일 일정으로</small></span><select data-k="untimed"></select></div>
+      <div class="wcsub" style="border-top:1px solid var(--line,#e3e7ee);padding-top:8px">시작 시각만 적혀 있으면 <select id="wCalDur" aria-label="일정 길이"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select> 일정으로</div>
+      <label class="chk wcsub"><input type="checkbox" id="wCalCancel"> '- 취소'가 붙은 줄은 넣지 않기</label></div>
+    <div class="aur" style="margin-top:10px"><button type="button" class="go" id="wCalSave" style="border:0;background:var(--blue,#1f5bc4);color:#fff;border-radius:8px;padding:6px 14px;font-weight:700">저장하고 맞추기</button><button type="button" class="autest" id="wCalNow" title="앞 7일·뒤 90일을 지금 다시 맞춰요">지금 맞추기</button><button type="button" class="autest wdanger" id="wCalClear">넣은 일정 모두 지우기</button></div>
+    <div class="wst" id="wCalSt"></div>
+  </div>
+  <div class="aubox" id="wCalAdm" hidden><div class="auh"><b>Google 연결 설정 ${crTag()}</b></div>
+    <p class="wstat">서버가 캘린더 허락을 바꿀 때 쓰는 '클라이언트 보안 비밀번호'예요. 로그인에 쓰는 OAuth 클라이언트(${GCID.slice(0, 12)}…)의 것을 넣어 주세요. 저장하면 서버만 읽을 수 있어요(다시 볼 수 없어요).</p>
+    <div class="wcsec"><input class="tin" type="password" id="wCalSec" placeholder="GOCSPX-…" autocomplete="new-password"><button type="button" class="go" id="wCalSecGo">저장</button></div></div>
+  <div class="actions"><button class="ghost" id="wCalNo">닫기</button></div></div></div>`);
+  const ref = () => doc(fs, `calcfg/${U.uid}`);
+  let cfg = {}, rules = [], drawn = false;
+  const calSay = (t, bad) => { const el = $('wCalSt'); el.textContent = t || ''; el.classList.toggle('bad', !!bad); if ($('wCalSet').hidden && t) { $('wCalConnSt').textContent = t; $('wCalConnSt').className = 'wstat' + (bad ? ' bad' : ' ok'); } };
+  const when = (t) => { const d = new Date(t || 0); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  async function calJob(kind, extra, wait) {
+    calSay(wait || '서버에 부탁하는 중…');
+    try {
+      const r = await addDoc(collection(fs, 'jobs'), { kind, by: U.uid, at: Date.now(), ...(extra || {}) });
+      return await new Promise((ok) => {
+        let un = () => {}; const t = setTimeout(() => { un(); calSay('서버가 아직 대답하지 않아요. 잠시 뒤 다시 열어 확인해 주세요.', true); ok(null); }, 180000);
+        un = onSnapshot(r, (s) => { const x = s.data(); if (!x || !x.status) return; clearTimeout(t); un(); calSay((x.status === 'done' ? '' : '못 했어요: ') + (x.msg || ''), x.status !== 'done'); ok(x); }, () => {});
+      });
+    } catch (er) { calSay('부탁하지 못했어요: ' + (er.code || er.message), true); return null; }
+  }
+  const cals = () => (Array.isArray(cfg.cals) ? cfg.cals : []);
+  const prim = () => (cals().find((c) => c.p) || {}).id || '';
+  const optHtml = (v) => `<option value="">넣지 않기</option>` + cals().map((c) => `<option value="${esc(c.id)}"${c.id === v ? ' selected' : ''}>${esc(c.p ? c.n + ' (기본)' : c.n)}</option>`).join('')
+    + (v && !cals().some((c) => c.id === v) ? `<option value="${esc(v)}" selected>(없어진 캘린더)</option>` : '');
+  const paintSel = (s) => s.classList.toggle('off', !s.value);
+  // 처음 연결했을 때 미리 채워 두는 값(캘린더 이름을 보고) — 저장 전에 얼마든지 바꿀 수 있어요
+  function defaults() {
+    const cs = cals(), find = (re) => (cs.find((c) => !c.p && re.test(c.n)) || {}).id || '';
+    const workCal = find(/근무|소방|직장|회사/), todo = find(/^\s*(일정|할\s?일|todo|to-?do)\s*$/i);
+    const memoCal = memoLbl ? (cs.find((c) => !c.p && c.n.replace(/[^\p{L}\p{N}]/gu, '').includes(memoLbl)) || {}).id || '' : ''; // 메모 칸 제목과 이름이 같은 캘린더
+    const used = new Set([workCal, todo, memoCal]);
+    const R = [];
+    const ex = find(/운동|헬스|스포츠/); if (ex) { R.push({ kw: '운동, 헬스, 필라테스, 테니스, 수영, 요가, 러닝, 등산, 골프', cal: ex }); used.add(ex); }
+    const st = find(/공부|학습|교육|수업/); if (st) { R.push({ kw: '공부, 교육, 시험, 강의, 수업', cal: st }); used.add(st); }
+    // 그 밖의 캘린더는 이름이 들어간 줄이 그 캘린더로 가게(예: '배드민턴' 캘린더 ← '배드민턴'이 들어간 줄)
+    const named = cs.filter((c) => !c.p && !used.has(c.id) && !/휴일|holiday|생일|birthday|가계부/i.test(c.n)).map((c) => ({ kw: c.n.replace(/[^\p{L}\p{N}\s&]/gu, '').trim(), cal: c.id })).filter((r) => r.kw.length >= 2);
+    const skip = [...(workCal ? ['보강', '대근'] : []), ...(memoCal ? [memoLbl + ' 드랍', memoLbl + ' 픽업'] : [])]; // 근무·메모 칸과 겹치는 줄은 기본으로 빼요
+    return { work: { cal: workCal, ren: '당=당번, 야=야간, 주=주간', skip: '비, 휴' }, memo: { cal: memoCal }, rules: [...(skip.length ? [{ kw: skip.join(', '), cal: '' }] : []), ...named, ...R], timed: prim(), untimed: todo || prim(), dur: 60, cancel: true };
+  }
+  // 이 일지의 메모 칸 제목(마지막 규칙) — 같은 이름의 캘린더를 메모 칸 기본값으로
+  let memoLbl = '';
+  getDoc(doc(fs, `spaces/${SID}/meta/settings`)).then((x) => { const L = x.exists() && Array.isArray(x.data().labels) ? x.data().labels : []; const l = L.length ? String(L[L.length - 1].label || '') : ''; memoLbl = l.replace(/[^\p{L}\p{N}]/gu, ''); if (memoLbl === '메모') memoLbl = ''; }).catch(() => {});
+  const jrows = () => (typeof mornRows === 'function' ? mornRows() : [{ id: 'life', name: '생활일지' }]);
+  function drawRules() {
+    $('wCalRules').innerHTML = rules.map((r, i) => `<div class="wcrule" data-i="${i}"><input class="tin" value="${esc(r.kw || '')}" placeholder="낱말 (쉼표로 여러 개)" autocomplete="off"><select>${optHtml(r.cal || '')}</select>${i ? '<button type="button" data-up title="위로">↑</button>' : ''}<button type="button" data-x title="빼기">✕</button></div>`).join('');
+    $('wCalRules').querySelectorAll('select').forEach(paintSel);
+  }
+  function readRules() { rules = [...$('wCalRules').querySelectorAll('.wcrule')].map((d) => ({ kw: d.querySelector('input').value.trim(), cal: d.querySelector('select').value })); }
+  function drawStatus() {
+    const c = cfg.conn, ok = !!(c && !c.bad);
+    $('wCalConnSt').className = 'wstat' + (ok ? ' ok' : c && c.bad ? ' bad' : '');
+    $('wCalConnSt').textContent = ok ? `${c.email || 'Google 계정'}에 연결돼 있어요` : c && c.bad ? '연결이 풀렸어요. 다시 연결해 주세요.' : '연결하면 Google이 캘린더 일정을 넣어도 되는지 물어요. 체크 칸이 있으면 모두 체크해 주세요.';
+    $('wCalLink').textContent = ok ? '다시 연결' : '연결하기'; $('wCalLink').className = ok ? 'autest' : 'go';
+    $('wCalUnlink').hidden = !c; $('wCalSet').hidden = !ok;
+    setSw('wCalSw', cfg.on === true);
+    const L = cfg.last; $('wCalLast').className = 'wstat' + (L && L.err ? ' bad' : '');
+    $('wCalLast').textContent = cfg.on !== true ? '꺼져 있어요. 켜면 아래 설정대로 넣어요.' : L ? `마지막으로 맞춘 때: ${when(L.at)} · 새로 ${L.add || 0} · 고침 ${L.upd || 0} · 지움 ${L.del || 0}` + (L.err ? ` · 문제: ${L.err}` : '') : '켜져 있어요. 아직 맞춘 적이 없어요.';
+  }
+  function draw() {
+    drawStatus(); if (!cfg.conn || cfg.conn.bad) return;
+    const D = defaults(), v = (k) => (cfg[k] !== undefined ? cfg[k] : D[k]);
+    const js = new Set(Array.isArray(cfg.js) ? cfg.js : [`${SID}|life`]);
+    $('wCalJs').innerHTML = jrows().map((j) => `<label class="wcj"><input type="checkbox" value="${esc(SID + '|' + j.id)}"${js.has(SID + '|' + j.id) ? ' checked' : ''}> ${esc(j.name)}</label>`).join('');
+    const sel = (k, val) => { const s = $('wCalModal').querySelector(`select[data-k="${k}"]`); s.innerHTML = optHtml(val); paintSel(s); };
+    const W = v('work') || {}; sel('work', W.cal || ''); $('wCalRen').value = W.ren || ''; $('wCalSkip').value = W.skip || '';
+    sel('memo', (v('memo') || {}).cal || ''); sel('timed', v('timed') || ''); sel('untimed', v('untimed') || '');
+    $('wCalDur').value = String(v('dur') || 60); $('wCalCancel').checked = v('cancel') !== false;
+    rules = (Array.isArray(cfg.rules) ? cfg.rules : D.rules).map((r) => ({ ...r })); drawRules();
+    $('wCalWorkOpt').hidden = !(W.cal);
+    drawn = true;
+  }
+  function collect() {
+    readRules();
+    const q = (k) => $('wCalModal').querySelector(`select[data-k="${k}"]`).value;
+    const mine = [...$('wCalJs').querySelectorAll('input:checked')].map((i) => i.value);
+    const js = [...(Array.isArray(cfg.js) ? cfg.js : []).filter((k) => !k.startsWith(SID + '|')), ...mine];
+    const all = [...new Set([...(Array.isArray(cfg.jsAll) ? cfg.jsAll : []), ...(Array.isArray(cfg.js) ? cfg.js : []), ...js])];
+    return { js, jsAll: all, work: { cal: q('work'), ren: $('wCalRen').value.trim(), skip: $('wCalSkip').value.trim() }, memo: { cal: q('memo') }, rules: rules.filter((r) => r.kw), timed: q('timed'), untimed: q('untimed'), dur: +$('wCalDur').value || 60, cancel: $('wCalCancel').checked, at: Date.now() };
+  }
+  onSnapshot(ref(), (s) => { const was = !!(cfg.conn && !cfg.conn.bad); cfg = s.exists() ? s.data() : {}; if (!$('wCalModal').classList.contains('on')) return; const now = !!(cfg.conn && !cfg.conn.bad); if (!drawn || was !== now) draw(); else drawStatus(); }, () => {});
+  $('wCalModal').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') paintSel(e.target); if (e.target.dataset && e.target.dataset.k === 'work') $('wCalWorkOpt').hidden = !e.target.value; });
+  $('wCalAdd').addEventListener('click', () => { readRules(); rules.push({ kw: '', cal: prim() }); drawRules(); const ins = $('wCalRules').querySelectorAll('input'); ins[ins.length - 1].focus(); });
+  $('wCalRules').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; readRules(); const i = +b.closest('.wcrule').dataset.i; if (b.hasAttribute('data-x')) rules.splice(i, 1); else if (b.hasAttribute('data-up') && i > 0) [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]]; drawRules(); });
+  $('wCalLink').addEventListener('click', () => {
+    const go = () => {
+      if (!(window.google && google.accounts && google.accounts.oauth2)) { calSay('Google 연결 도구를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.', true); return; }
+      const cc = google.accounts.oauth2.initCodeClient({ client_id: GCID, scope: SCOPE, ux_mode: 'popup', login_hint: U.email,
+        callback: (r) => { if (!r || r.error || !r.code) { calSay('연결하지 못했어요' + (r && r.error ? ` (${r.error})` : ''), true); return; } calJob('cal-connect', { code: r.code }, '연결하는 중…'); },
+        error_callback: (e) => calSay(e && e.type === 'popup_closed' ? '연결 창을 닫았어요. 다시 눌러 주세요.' : e && e.type === 'popup_failed_to_open' ? '연결 창이 막혔어요. 팝업을 허용해 주세요.' : '연결하지 못했어요', true) });
+      cc.requestCode();
+    };
+    go();
+  });
+  $('wCalUnlink').addEventListener('click', async () => { if (!confirm('Google 캘린더 연결을 끊을까요? 이미 넣은 일정은 캘린더에 그대로 있어요.')) return; drawn = false; await calJob('cal-off', {}, '연결을 끊는 중…'); });
+  $('wCalSw').addEventListener('click', async () => {
+    const on = !$('wCalSw').classList.contains('on'); setSw('wCalSw', on);
+    try { await setDoc(ref(), { on, ...(on ? collect() : {}) }, { merge: true }); } catch (er) { calSay('저장하지 못했어요: ' + (er.code || er.message), true); return; }
+    if (on) calJob('cal-sync', {}, '켰어요. 앞 7일·뒤 90일을 캘린더에 맞추는 중…(1분쯤)'); else calSay('껐어요. 이미 넣은 일정은 그대로 있어요.');
+  });
+  $('wCalSave').addEventListener('click', async () => {
+    const o = collect(); if (!o.js.length) { calSay('넣을 일지를 하나 이상 골라 주세요.', true); return; }
+    try { await setDoc(ref(), { ...o, on: true }, { merge: true }); } catch (er) { calSay('저장하지 못했어요: ' + (er.code || er.message), true); return; }
+    calJob('cal-sync', {}, '저장했어요. 바뀐 설정대로 캘린더를 맞추는 중…(1분쯤)');
+  });
+  $('wCalNow').addEventListener('click', () => calJob('cal-sync', {}, '앞 7일·뒤 90일을 맞추는 중…(1분쯤)'));
+  $('wCalClear').addEventListener('click', async () => {
+    if (!confirm('달력 연동으로 넣은 일정을 캘린더에서 모두 지울까요? 직접 만든 일정은 그대로예요. 연동도 같이 꺼요.')) return;
+    try { await setDoc(ref(), { on: false }, { merge: true }); } catch (e) {}
+    calJob('cal-clear', {}, '넣은 일정을 지우는 중…');
+  });
+  $('wCalSecGo').addEventListener('click', async () => {
+    const v = $('wCalSec').value.trim(); if (!v) return;
+    try { await setDoc(doc(fs, 'secret/gcal'), { secret: v, at: Date.now() }); $('wCalSec').value = ''; calSay('저장했어요. 이제 위에서 연결하기를 눌러 보세요.'); } catch (er) { calSay('저장하지 못했어요: ' + (er.code || er.message), true); }
+  });
+  const shut = () => { close('wCalModal'); drawn = false; };
+  $('wCalNo').addEventListener('click', shut); $('wCalModal').querySelector('.wclose').addEventListener('click', shut);
+  const openCal = () => { closeMenu(); calSay(''); drawn = false; draw(); $('wCalAdm').hidden = !CREATOR; open('wCalModal'); if (cfg.conn && !cfg.conn.bad) calJob('cal-cals', {}, '캘린더 목록을 새로 불러오는 중…').then(() => { if (drawn) { const keep = collect(); cfg = { ...cfg, ...keep }; draw(); } calSay(''); }); };
+  const acct = $('wAcct');
+  if (acct) { acct.insertAdjacentHTML('afterbegin', `<button class="mrowbtn" id="wCalBtn" type="button"><span>달력 연동</span><span class="mval" id="wCalVal"></span><span class="chev">›</span></button>`); $('wCalBtn').addEventListener('click', openCal); }
+  onSnapshot(ref(), (s) => { const x = s.exists() ? s.data() : {}; const v = $('wCalVal'); if (v) v.textContent = x.on === true ? '켜짐' : ''; }, () => {});
+  if (/[?&]cal=1\b/.test(location.search)) setTimeout(openCal, 1500);
+})();
+
 // 알림을 눌렀을 때 이미 열린 일지 창을 그 주소로 '바꿔치기'(sw.js가 부탁) — 뒤로가기에 앞 화면(예: 시험판)이 쌓이지 않게
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
   const d = e.data; if (!d || d.type !== 'diary-open' || typeof d.url !== 'string') return;
