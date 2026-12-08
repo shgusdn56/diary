@@ -52,7 +52,7 @@ service cloud.firestore {
     }
     // 사용 현황(사람마다 한 줄 + 기기별 마지막 접속): 자기 것만 쓰고, 제작자만 읽어요(일지 내용은 아님)
     match /usage/{u} {
-      allow write: if signed() && request.auth.uid == u && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'b', 'sid', 'own', 'devs']);
+      allow write: if signed() && request.auth.uid == u && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'b', 'sid', 'own', 'devs', 'ft']);
       allow read: if isCreator();
     }
     // 로그인 전 막힘 보고: 로그인 화면이 안 뜰 때 기기·브라우저·오류만(이름·메일 없음) 남겨요 — 누구나 쓰기만, 크기 제한
