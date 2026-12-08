@@ -90,7 +90,7 @@ module.exports = (db, logger) => {
     m = t.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
     if (m) { const a = hm(pm(t, m.index, +m[1]), +m[2]); if (a != null) return [a, a + dur]; }
     m = t.match(/(\d{1,2})\s*시(?!간|작|험|청|계|장|민|내|외|절|각|점|키|켜)(?:\s*(\d{1,2})\s*분|\s*(반))?/);
-    if (m) { const a = hm(pm(t, m.index, +m[1]), m[2] ? +m[2] : m[3] ? 30 : 0); if (a != null) return [a, a + dur]; }
+    if (m) { let h = pm(t, m.index, +m[1]); if (h >= 1 && h <= 6 && !/오전|새벽|아침/.test(t.slice(Math.max(0, m.index - 4), m.index))) h += 12; const a = hm(h, m[2] ? +m[2] : m[3] ? 30 : 0); if (a != null) return [a, a + dur]; } // '3시'처럼 1~6시는 오후로(오전·새벽·아침이 앞에 있으면 그대로)
     return null;
   }
   function wantOf(day, cfg, jn, date) {
@@ -108,12 +108,14 @@ module.exports = (db, logger) => {
       items.push({ title, subs: [] });
     }
     const rules = Array.isArray(cfg.rules) ? cfg.rules : [], dur = Math.max(10, Math.min(600, +cfg.dur || 60)), seen = {};
+    const um = /^(\d{1,2}):(\d{2})$/.exec(String(cfg.uat || '')), uat = um && +um[1] < 24 && +um[2] < 60 ? +um[1] * 60 + +um[2] : null;
     for (const it of items) {
       if (cfg.cancel !== false && (/[-–]\s*취소\s*$/.test(it.title) || it.subs.some((s) => /^-\s*취소\s*$/.test(s)))) continue;
       const low = it.title.toLowerCase(); let cal;
       for (const r of rules) if (r && listOf(r.kw).some((k) => low.includes(k.toLowerCase()))) { cal = r.cal || ''; break; }
-      const tm = timeOf(it.title, dur);
+      let tm = timeOf(it.title, dur);
       if (cal === undefined) cal = tm ? cfg.timed : cfg.untimed;
+      if (!tm && uat != null) tm = [uat, uat + dur]; // 시각이 없는 줄은 정한 시각에 넣기(설정한 경우, 캘린더 고르기는 그대로)
       if (!cal) continue;
       let k = 'l:' + it.title.replace(/\s*[-–]\s*(완료|취소)\s*$/, '').replace(/\s+/g, ' ');
       seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) k += '#' + seen[k];
@@ -202,7 +204,9 @@ module.exports = (db, logger) => {
             if (h.cal !== cid) { const r = await api(tok, 'POST', `calendars/${encodeURIComponent(h.cal)}/events/${encodeURIComponent(id)}/move?destination=${encodeURIComponent(cid)}`); id = (r && r.id) || id; mv++; }
             const p = (h.e.extendedProperties && h.e.extendedProperties.private) || {};
             if (h.e.summary !== b.summary || (h.e.description || '') !== b.description || !sameWhen(h.e, b) || p.dk !== w.k || p.dj !== k) {
-              await api(tok, 'PATCH', `calendars/${encodeURIComponent(cid)}/events/${encodeURIComponent(id)}`, b); upd++;
+              // 하루 종일 ↔ 시각 일정으로 바뀔 때는 반대쪽 값을 비워야 Google이 받아 줘요
+              const nul = b.start.date ? { dateTime: null, timeZone: null } : { date: null };
+              await api(tok, 'PATCH', `calendars/${encodeURIComponent(cid)}/events/${encodeURIComponent(id)}`, { ...b, start: { ...b.start, ...nul }, end: { ...b.end, ...nul } }); upd++;
             }
           }
           for (const h of H) if (!h.used) { h.used = true; await api(tok, 'DELETE', `calendars/${encodeURIComponent(h.cal)}/events/${encodeURIComponent(h.e.id)}`); del++; }
