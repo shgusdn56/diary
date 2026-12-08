@@ -1040,6 +1040,7 @@ onSnapshot(nref(), () => ftKick(), () => {});
 .wjs .wlr em { font-style: normal; font-weight: 700; color: var(--blue, #1f5bc4); margin-left: 4px; } .wjs .wlr { padding: 8px 12px; } .wjs .wjsum { border-top-style: solid; background: var(--blue-l, #e8f0fe); }
 .wft { padding: 0 12px 6px 14px; font-size: 12.5px; line-height: 1.7; color: var(--txt, #1f2329); } .won { color: #188038; font-weight: 700; }
 .wtag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: #e6f4ea; color: #188038; } .wtag.bad { background: #fef0e1; color: #e8710a; }
+.wpurge { padding: 0 12px 12px 14px; text-align: right; } .wpurge button { border: 1px solid #d93025; color: #d93025; background: transparent; border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; } .wpurge button:disabled { opacity: .55; }
 .wsl > summary { list-style: none; cursor: pointer; } .wsl > summary::-webkit-details-marker { display: none; } .wsl > summary span::after { content: '›'; display: inline-block; margin-left: 6px; width: 8px; text-align: center; transition: transform .15s; } .wsl[open] > summary span::after { transform: rotate(90deg); }
 .wsl:first-of-type > summary { border-top-style: solid; } .wsn { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 12px 9px; } .wsn span { font-size: 12.5px; background: var(--blue-l, #e8f0fe); color: var(--blue-d, #174ea6); border-radius: 999px; padding: 2px 9px; } .wsn i { font-style: normal; font-size: 11px; } .wsn em { font-style: normal; font-size: 12.5px; color: var(--mute, #6b7385); }
 .wlr { display: flex; gap: 8px; padding: 5px 12px; font-size: 12.5px; border-top: 1px dashed var(--line, #e3e7ee); } .wlr b { font-weight: 600; flex: none; } .wlr span { margin-left: auto; color: var(--mute, #6b7385); text-align: right; }`;
@@ -1101,7 +1102,7 @@ onSnapshot(nref(), () => ftKick(), () => {});
         xs.sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.at || 0) - (a.at || 0));
         const ow = xs.find((x) => x.own), title = sid === SID ? '내 일지' : `${esc((ow && (ow.name || ow.email)) || '이름 모름')}님의 일지`;
         return `<div class="wug"><div class="wugh">${title}<small>· ${xs.length}명</small></div>`
-          + xs.map((x) => `<details class="wup" data-sid="${esc(sid)}" data-uid="${esc(x.id)}"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span>${tags(x)}<span class="wt">${esc(when(x.at))}</span></summary>${ftHtml(x)}<div class="wdev">${devHtml(x)}</div><div class="wplog"></div></details>`).join('') + '</div>';
+          + xs.map((x) => `<details class="wup" data-sid="${esc(sid)}" data-uid="${esc(x.id)}"><summary><b>${esc(x.name || x.email || '')}</b><span class="wrole${x.own ? '' : ' mem'}">${x.own ? '주인' : '공유자'}</span>${tags(x)}<span class="wt">${esc(when(x.at))}</span></summary>${ftHtml(x)}<div class="wdev">${devHtml(x)}</div><div class="wplog"></div>${x.id !== U.uid ? `<div class="wpurge"><button type="button" data-purge="${esc(x.id)}" data-nm="${esc(x.name || x.email || '')}">흔적 모두 지우기</button></div>` : ''}</details>`).join('') + '</div>';
       }).join('');
       // 맨 위 모아 보기: 전체 몇 명 중 달력 연동·알림을 쓰는 사람
       const all = u.docs.map((d) => d.data()), n = all.length, cnt = (fn) => all.filter(fn).length;
@@ -1122,6 +1123,31 @@ onSnapshot(nref(), () => ftKick(), () => {});
     } catch (er) { say('wVlMsg', '불러오지 못했어요: ' + (er.code || er.message), true); }
   }
   if ($('wVlBtn')) $('wVlBtn').addEventListener('click', openVl);
+  // 흔적 모두 지우기(노현우님 전용): 먼저 서버가 무엇이 몇 개인지 세어 보여 주고, 두 번 확인한 뒤에 지워요(되돌릴 수 없어요)
+  const purgeJob = (uid, dry) => new Promise(async (ok, no) => {
+    try { const r = await addDoc(collection(fs, 'jobs'), { kind: 'purge-user', by: U.uid, at: Date.now(), uid, dry });
+      const t = setTimeout(() => { un(); no(new Error('서버가 대답하지 않아요')); }, 300000);
+      const un = onSnapshot(r, (sn) => { const x = sn.data(); if (!x || !x.status) return; clearTimeout(t); un(); x.status === 'done' ? ok(x.result) : no(new Error(x.msg || '못 했어요')); }, () => {});
+    } catch (er) { no(er); }
+  });
+  $('wVlBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-purge]'); if (!b) return;
+    const uid = b.dataset.purge, nm = b.dataset.nm || '이 사람';
+    b.disabled = true; b.textContent = '세는 중…';
+    try {
+      const R = await purgeJob(uid, true);
+      const own = R.own.map((o) => `· ${nm}님이 주인인 일지 1개 — 날짜 기록 ${o.days}개${o.others ? ` (함께 쓰는 사람 ${o.others}명도 더는 못 봐요)` : ''}`);
+      const mem = R.mem.length ? [`· 다른 일지 ${R.mem.length}개의 공유 명단·이름·알림 설정·접속 기록 ${R.vlog}개 (그 일지 내용은 그대로)`] : [];
+      const misc = R.misc.length ? ['· ' + R.misc.join(', ')] : [];
+      const lines = [...own, ...mem, ...misc];
+      if (!lines.length) { alert(`${nm}님의 흔적이 남아 있지 않아요.`); b.textContent = '흔적 모두 지우기'; b.disabled = false; return; }
+      if (!confirm(`${nm}님(${R.email || '메일 모름'})의 흔적을 모두 지울까요?\n\n${lines.join('\n')}\n\n지우면 되돌릴 수 없어요.`)) { b.textContent = '흔적 모두 지우기'; b.disabled = false; return; }
+      if (!confirm(`정말 지울까요? ${nm}님의 일지 내용과 로그인 계정이 완전히 사라져요.`)) { b.textContent = '흔적 모두 지우기'; b.disabled = false; return; }
+      b.textContent = '지우는 중…';
+      await purgeJob(uid, false);
+      say('wVlMsg', `${nm}님의 흔적을 모두 지웠어요.`); openVl().then(() => say('wVlMsg', `${nm}님의 흔적을 모두 지웠어요.`));
+    } catch (er) { b.textContent = '흔적 모두 지우기'; b.disabled = false; alert('못 했어요: ' + (er.message || er)); }
+  });
 }
 
 // ── 새 판 자동 적용: 열어 둔 일지도 5분마다·돌아올 때마다 새 판을 확인해서, 쓰는 중이 아니면 저절로 새로고침해요
