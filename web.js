@@ -1161,10 +1161,10 @@ const shortHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = 
 #wCalModal .wcf > span { flex: 0 0 84px; line-height: 1.3; }
 #wCalModal .wcf > span small { display: block; font-size: 11.5px; color: var(--mute, #6b7385); }
 #wCalModal .wcf > select, #wCalModal .wcf > input.tin, #wCalModal .wcrule input.tin, #wCalModal .wcrule select { flex: 1 1 0; min-width: 0; max-width: none; width: auto; height: 38px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1px solid var(--k9fb2d4, #c9d3e6); font: inherit; font-size: 14px; background: var(--kffffff, #fff); color: inherit; margin: 0; }
-#wCalModal .wcrule { display: flex; align-items: center; gap: 4px; padding: 3px 0; }
-#wCalModal .wcrule button { flex: none; width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--mute, #6b7385); font: inherit; font-size: 13px; cursor: pointer; }
+#wCalModal .wcrule { display: flex; align-items: center; gap: 5px; padding: 3px 0; }
+#wCalModal .wcrule button { flex: none; width: 26px; height: 26px; min-width: 26px; padding: 0; border-radius: 7px; border: 1px solid var(--k9fb2d4, #c9d3e6); background: var(--kffffff, #fff); color: var(--mute, #6b7385); font: inherit; font-size: 12px; line-height: 24px; cursor: pointer; }
 #wCalModal .wcrule button[data-x]:hover { color: #d93025; }
-#wCalModal .wcrule button.wcdrag { cursor: grab; font-size: 17px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#wCalModal .wcrule button.wcdrag { cursor: grab; font-size: 14px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #wCalModal .wcrule.drag { position: relative; z-index: 2; background: var(--kffffff, #fff); box-shadow: 0 6px 18px rgba(0,0,0,.18); border-radius: 12px; opacity: .97; }
 #wCalModal .wcrule.drag button.wcdrag { cursor: grabbing; color: var(--blue, #1f5bc4); background: rgba(31,91,196,.1); }
 #wCalModal .wcadd { width: 100%; height: 38px; border-radius: 10px; border: 1px dashed var(--k9fb2d4, #c9d3e6); background: transparent; color: var(--blue, #1f5bc4); font: inherit; font-size: 14px; cursor: pointer; margin: 4px 0 2px; }
