@@ -300,6 +300,45 @@ async function cleanEmptySpaces() {
   logger.info('empty spaces removed', out); return out;
 }
 
+// ── 사람 흔적 모두 지우기(제작자만): 그 사람이 주인인 일지(내용 전부), 나만 보는 일지·개인 설정, 다른 일지의 공유 명단·이름·알림 설정·접속 기록,
+//  사용 현황, 달력 연동, 새 일지 허락 명단, 오류 보고, 로그인 계정까지. dry면 지우지 않고 개수만 세요(일지 내용은 읽지 않고 개수만)
+async function purgeUser(uid, dry) {
+  const { getAuth } = require('firebase-admin/auth');
+  let email = '', name = '';
+  try { const u = await getAuth().getUser(uid); email = (u.email || '').toLowerCase(); name = u.displayName || ''; } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
+  const us = await db.doc(`usage/${uid}`).get(); if (us.exists) { email = email || String(us.get('email') || '').toLowerCase(); name = us.get('name') || name; }
+  const cnt = async (q) => { try { return (await q.count().get()).data().count; } catch (e) { return 0; } };
+  const R = { name, email, own: [], mem: [], days: 0, vlog: 0, misc: [] };
+  const owned = await db.collection('spaces').where('owner', '==', uid).get();
+  for (const d of owned.docs) { const others = (d.get('members') || []).filter((m) => m !== email).length; const n = await cnt(d.ref.collection('days')); R.days += n; R.own.push({ id: d.id, others, days: n }); }
+  const memQ = email ? await db.collection('spaces').where('members', 'array-contains', email).get() : { docs: [] };
+  const mem = memQ.docs.filter((d) => d.get('owner') !== uid);
+  for (const d of mem) { const n = await cnt(db.collection(`vlog/${d.id}/v`).where('by', '==', uid)); R.vlog += n; R.mem.push({ id: d.id, vlog: n }); }
+  const al = await db.doc('config/allow').get(), inAllow = !!(email && al.exists && (al.get('emails') || []).includes(email));
+  if (inAllow) R.misc.push('새 일지 허락 명단');
+  for (const [p, l] of [[`usage/${uid}`, '사용 현황'], [`calcfg/${uid}`, '달력 연동 설정'], [`caltok/${uid}`, '달력 연동 허락']]) if ((await db.doc(p).get()).exists) R.misc.push(l);
+  const priv = await db.doc(`private/${uid}`).listCollections(); if (priv.length) R.misc.push('나만 보는 일지·개인 설정');
+  const jobsQ = await db.collection('jobs').where('by', '==', uid).select().get(), repQ = await db.collection('reports').where('by', '==', uid).select().get().catch(() => ({ docs: [] }));
+  if (repQ.docs.length) R.misc.push(`오류 보고 ${repQ.docs.length}개`);
+  let acct = false; try { await getAuth().getUser(uid); acct = true; R.misc.push('로그인 계정'); } catch (e) {}
+  if (dry) return R;
+  if (R.misc.includes('달력 연동 허락')) { try { await gcal.clearAll(uid); } catch (e) { logger.warn('purge cal', e.message); } try { await gcal.disconnect(uid); } catch (e) {} } // 그 사람 캘린더에 넣은 일정도 빼고 Google 허락도 끊어요
+  for (const o of owned.docs) await db.recursiveDelete(o.ref);
+  for (const o of owned.docs) await db.recursiveDelete(db.doc(`vlog/${o.id}`)).catch(() => {});
+  for (const d of mem) {
+    await d.ref.update(new (require('firebase-admin/firestore').FieldPath)('roles', email), FieldValue.delete(), 'members', FieldValue.arrayRemove(email));
+    await Promise.all([d.ref.collection('profiles').doc(uid).delete(), d.ref.collection('notify').doc(uid).delete()]);
+    const v = await db.collection(`vlog/${d.id}/v`).where('by', '==', uid).select().get(); const w = db.bulkWriter(); v.docs.forEach((x) => w.delete(x.ref)); await w.close();
+  }
+  if (inAllow) { const names = { ...(al.get('names') || {}) }; delete names[email]; await al.ref.update({ emails: FieldValue.arrayRemove(email), names }); }
+  await db.recursiveDelete(db.doc(`private/${uid}`));
+  for (const p of [`usage/${uid}`, `calcfg/${uid}`, `caltok/${uid}`, `calq/${uid}`]) await db.doc(p).delete();
+  await db.recursiveDelete(db.doc(`adminReadsP/${uid}`)).catch(() => {});
+  { const w = db.bulkWriter(); [...jobsQ.docs, ...repQ.docs].forEach((x) => w.delete(x.ref)); await w.close(); }
+  if (acct) await getAuth().deleteUser(uid);
+  return R;
+}
+
 // ── 저장 공간 몫: 무료 1GB에서 10%는 공용(접속 기록·알림 기기 등)으로 남기고, 나머지를 일지 주인(소유자) 수로 똑같이 나눠요 → config/quota
 const FREE_BYTES = 1073741824, SHARED_PART = 0.1;
 async function recountQuota() {
@@ -437,6 +476,12 @@ exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', tim
       // 일지 개수 통계(제작자만): 사람마다 일지가 몇 개인지 개수만 세요. 일지 내용·일지 이름은 읽지 않아요(서버 계정이라 '관리자 열람' 알림도 안 가요)
       const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 볼 수 있어요');
       const r = await journalStats(j.by); await done({ msg: r.msg, result: r.res });
+    } else if (j.kind === 'purge-user') {
+      // 사람 흔적 모두 지우기(제작자만): dry면 무엇이 몇 개인지만 알려 줘요
+      const cr = await db.doc('config/creator').get(); if (!cr.exists || cr.data().uid !== j.by) throw new Error('제작자만 할 수 있어요');
+      const uid = String(j.uid || ''); if (!uid || uid === j.by) throw new Error('나 자신은 지울 수 없어요');
+      const r = await purgeUser(uid, !!j.dry);
+      await done({ result: r, msg: j.dry ? '세어 봤어요' : `${r.name || r.email || '그 사람'}의 흔적을 모두 지웠어요` });
     } else if (j.kind === 'cal-connect') {
       // 달력 연동: 화면이 받아 온 Google 허락 코드를 바꿔 보관하고, 코드는 바로 지워요
       const r = await gcal.connect(j.by, String(j.code || ''));
