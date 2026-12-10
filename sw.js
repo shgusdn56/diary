@@ -13,7 +13,7 @@ self.addEventListener('fetch', (e) => {
   const fb = u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/');
   if (!same && !fb) return;
   // 앱 파일(apk)·PDF·사진 같은 큰 파일은 저장하지 않고 그대로 받아요(글자로 바꿔 저장하면서 파일이 깨졌어요)
-  if (/\.(apk|pdf|png|jpe?g|webp|gif|zip)$/i.test(u.pathname)) return;
+  if (/\.(apk|pdf|png|jpe?g|webp|gif|zip|woff2?)$/i.test(u.pathname)) return;
   if (fb) { // 버전이 박힌 주소라 바뀌지 않아요: 저장해 둔 걸 그대로
     e.respondWith(caches.open(C).then(async (c) => { const hit = await c.match(r); if (hit) return hit; const res = await fetch(r); if (res.ok) c.put(r, res.clone()); return res; }));
     return;
@@ -46,7 +46,7 @@ self.addEventListener('push', (e) => {
   if (d.tag) { opt.tag = d.tag; opt.renotify = true; }
   // 아이폰·PC는 아이콘 뱃지를 직접 달아야 해요 — 다른 사람이 일지를 고친 알림(day-)일 때만
   const badge = /^day-/.test(d.tag || '') && self.navigator && self.navigator.setAppBadge ? self.navigator.setAppBadge().catch(() => {}) : null;
-  e.waitUntil(Promise.all([self.registration.showNotification(d.title || '생활일지', opt), badge]));
+  e.waitUntil(Promise.all([self.registration.showNotification(d.title || '하나찌', opt), badge]));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
