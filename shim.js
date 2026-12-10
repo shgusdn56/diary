@@ -269,7 +269,7 @@ onAuthStateChanged(auth, async (u) => {
   window.__step = u ? '로그인됨 · 일지 찾는 중' : '로그인 화면(로그인 안 됨)' + (window.google && google.accounts && google.accounts.id ? '' : ' · Google 로그인 단추 프로그램을 못 받음');
   if (!u) { showGate('Google 계정으로 로그인해 주세요.', true); return; }
   U = u;
-  showGate('일지를 여는 중…', false);
+  showGate('불러오는 중…', false); // 처음 화면과 같은 글(글자가 바뀌며 화면이 여러 번 바뀌어 보이지 않게)
   try {
     const cached = cachedSpace(u);
     SPACE = cached || await pickSpace(u);
