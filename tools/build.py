@@ -62,6 +62,7 @@ html body.locked > #gate, html body.locked > #wDiag, html body.locked > #wInapp,
 #gate h1 { font-family: "HanaLogo", system-ui, sans-serif; font-weight: 400; font-size: 42px; line-height: 1.15; color: #1f2329; margin: 0 0 4px; }
 #gate p { color: #6b7385; margin: 0 0 20px; font-size: 15px; line-height: 1.6; }
 #gate #gbtn { display: flex; justify-content: center; min-height: 44px; }
+#gate #gbtn[hidden] { visibility: hidden; pointer-events: none; } /* 불러오는 중엔 구글 로그인 단추(내 계정 이름이 든 단추)를 숨겨요 — 자리는 그대로 둬서 화면이 안 움직여요 */
 #gate #gOut { margin-top: 16px; background: none; border: 0; color: #1f5bc4; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 html.dark #gate { background: #16191f; } html.dark #gate p { color: #9aa3b5; } html.dark #gate h1 { color: #f1f3f6; }
 </style>
