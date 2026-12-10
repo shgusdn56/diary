@@ -46,7 +46,7 @@ self.addEventListener('push', (e) => {
   if (d.tag) { opt.tag = d.tag; opt.renotify = true; }
   // 아이폰·PC는 아이콘 뱃지를 직접 달아야 해요 — 다른 사람이 일지를 고친 알림(day-)일 때만
   const badge = /^day-/.test(d.tag || '') && self.navigator && self.navigator.setAppBadge ? self.navigator.setAppBadge().catch(() => {}) : null;
-  e.waitUntil(Promise.all([self.registration.showNotification(d.title || '생활일지', opt), badge]));
+  e.waitUntil(Promise.all([self.registration.showNotification(d.title || '하나찌', opt), badge]));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

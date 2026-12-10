@@ -43,6 +43,8 @@ head_add = '''<script>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="하나찌">
+<meta name="application-name" content="하나찌">
 <meta name="theme-color" content="#1f5bc4">
 <link rel="icon" href="dog-48.png?v=face1" sizes="48x48">
 <link rel="icon" href="dog-192.png?v=face1" sizes="192x192">
@@ -64,7 +66,7 @@ html.dark #gate { background: #16191f; } html.dark #gate p { color: #9aa3b5; } h
 assert s.count('</head>') == 1
 s = s.replace('</head>', head_add + '</head>', 1)
 m = re.search(r'<body[^>]*>', s)
-gate = '\n<div id="gate"><div class="gcard"><img id="gMolly" src="molly.png" alt="" width="150" height="150"><h1>생활일지</h1><p id="gateMsg">불러오는 중…</p><div id="gbtn" hidden></div><button id="gOut" hidden>다른 계정으로 로그인</button></div></div>\n'
+gate = '\n<div id="gate"><div class="gcard"><img id="gMolly" src="molly.png" alt="" width="150" height="150"><h1>하나찌</h1><p id="gateMsg">불러오는 중…</p><div id="gbtn" hidden></div><button id="gOut" hidden>다른 계정으로 로그인</button></div></div>\n'
 s = s[:m.end()] + gate + s[m.end():]
 tail = '<script src="https://accounts.google.com/gsi/client" async></script>\n<script>window.__WEBV = ' + repr(BUILD_NO) + ';</script>\n<script type="module" src="shim.js"></script>\n<script>if (\'serviceWorker\' in navigator) { navigator.serviceWorker.register(\'sw.js\').catch(() => {}); navigator.serviceWorker.addEventListener(\'message\', (e) => { if (e.data !== \'diary-update\' || document.getElementById(\'wNew\')) return; const b = document.createElement(\'button\'); b.id = \'wNew\'; b.type = \'button\'; b.textContent = \'새 버전이 있어요 · 눌러서 새로고침\'; b.style.cssText = \'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483001;border:0;border-radius:20px;padding:10px 18px;background:#1f5bc4;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)\'; b.onclick = () => location.reload(); document.body.appendChild(b); }); }</script>\n'
 i = s.rindex('</body>')

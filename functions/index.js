@@ -1,4 +1,4 @@
-// 생활일지 서버 작업 (Firebase Cloud Functions)
+// 하나찌 서버 작업 (Firebase Cloud Functions)
 //  1) 수정 알림: 누가 일지를 고치면(activity 기록이 생기면) 알림을 켠 다른 사람 휴대폰으로 바로 푸시
 //  2) 오늘 일정 알림: 각자 정한 시각에 그날 일지(일정)를 푸시
 //  3) PDF 백업 메일: 일지 주인이 정한 주기·시각에 누적 PDF를 메일로
@@ -25,7 +25,7 @@ const gcal = gcalMod(db, logger);
 const SITE = 'https://shgusdn56.github.io/diary/';
 // 전체 알림 안내 문구(한 번씩만 보내요)
 const BROADCASTS = {
-  'noti1': { title: '[생활일지] 휴대폰 알림 설정을 확인해 주세요', body: '앱으로 설치했다면 휴대폰 설정 → 애플리케이션 → 생활일지 → 알림이 \'허용\'인지 확인해 주세요. 처음엔 차단돼 있기도 해서 일지 알림이 안 올 수 있어요.' }
+  'noti1': { title: '[하나찌] 휴대폰 알림 설정을 확인해 주세요', body: '앱으로 설치했다면 휴대폰 설정 → 애플리케이션 → 하나찌 → 알림이 \'허용\'인지 확인해 주세요. 처음엔 차단돼 있기도 해서 일지 알림이 안 올 수 있어요.' }
 };
 const GUIDE_VER = 'v18'; // functions/assets/guide.pdf 를 바꿀 때 함께 올려요(안내 메일 첨부 파일 이름)
 const WDK = '일월화수목금토';
@@ -38,7 +38,7 @@ async function pushTo(uid, { title, body, url, tag }) {
   if (!toks.length) return { sent: 0, devices: 0 };
   const r = await getMessaging().sendEachForMulticast({
     tokens: toks.map((x) => x[1]),
-    data: { title: String(title || '생활일지'), body: String(body || '').slice(0, 900), url: url || SITE, tag: tag || '' },
+    data: { title: String(title || '하나찌'), body: String(body || '').slice(0, 900), url: url || SITE, tag: tag || '' },
     webpush: { headers: { Urgency: 'high', TTL: '86400' } }
   });
   let sent = 0; const errs = [];
@@ -267,7 +267,7 @@ exports.reportMail = onDocumentCreated('reports/{rid}', async (ev) => {
     const { from, t } = await mailer();
     const jn = r.sid ? await journalName(r.sid) : '생활일지';
     const when = new Date(r.at || Date.now()).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
-    await t.sendMail({ from: `"생활일지 오류 보고" <${from}>`, to: from, subject: `[생활일지 오류 보고] ${r.email || r.by} · ${r.kind === 'error' ? '화면 오류' : r.kind === 'prelogin' ? '로그인 전 막힘' : r.kind === 'appcrash' ? '안드로이드 앱 꺼짐' : '불러오기 막힘'} · ${when}`,
+    await t.sendMail({ from: `"하나찌 오류 보고" <${from}>`, to: from, subject: `[하나찌 오류 보고] ${r.email || r.by} · ${r.kind === 'error' ? '화면 오류' : r.kind === 'prelogin' ? '로그인 전 막힘' : r.kind === 'appcrash' ? '안드로이드 앱 꺼짐' : '불러오기 막힘'} · ${when}`,
       text: `일지: ${jn} (${r.sid || '-'})\n사람: ${r.email || '-'} (${r.by})\n시각: ${when}\n주소: ${r.url || '-'}\n브라우저: ${r.ua || '-'}\n\n${(r.lines || []).join('\n')}\n\n— 이 메일을 Claude에게 \"오류 보고 왔어\"라고 알려 주면 확인해요. (보고 번호 ${ev.params.rid})` });
   } catch (e) { logger.error('reportMail', e); }
 });
@@ -275,7 +275,7 @@ exports.reportMail = onDocumentCreated('reports/{rid}', async (ev) => {
 // ── 로그인 전 막힘 보고 → 보통 오류 보고로 옮겨요(목록·휴대폰 알림·메일이 그대로 따라와요, 1시간에 한 번)
 exports.preReport = onDocumentCreated('prereports/{rid}', async (ev) => {
   const r = ev.data && ev.data.data(); if (!r) return;
-  if (r.url === 'android-app') { // 생활일지 안드로이드 앱이 꺼질 때 보낸 오류
+  if (r.url === 'android-app') { // 하나찌 안드로이드 앱이 꺼질 때 보낸 오류
     await db.collection('reports').add({ kind: 'appcrash', by: '(안드로이드 앱)', email: '(앱 · 누군지 모름)', sid: '', at: Number(r.at) || Date.now(), url: 'android-app', ua: String(r.ua || ''),
       lines: ['안드로이드 앱이 꺼짐', String(r.msg || ''), '오류: ' + (r.errs || '없음')] });
     return;
@@ -487,12 +487,12 @@ exports.runJob = onDocumentCreated({ document: 'jobs/{jid}', memory: '2GiB', tim
       const to = String(j.to || '').toLowerCase();
       const al = await db.doc('config/allow').get(); if (!(al.exists && (al.data().emails || []).includes(to))) throw new Error('새 일지 허락 명단에 없는 메일이에요');
       const nm = String(((al.data().names || {})[to]) || '').trim(); const hi = nm ? `${nm}님, 안녕하세요!\n\n` : '';
-      let who = '생활일지 제작자'; try { const u = await db.doc(`usage/${j.by}`).get(); if (u.exists && u.data().name) who = u.data().name + '님'; } catch (e) {}
+      let who = '하나찌 제작자'; try { const u = await db.doc(`usage/${j.by}`).get(); if (u.exists && u.data().name) who = u.data().name + '님'; } catch (e) {}
       const google = /@(gmail\.com|googlemail\.com)$/.test(to) ? '' : `\n※ 로그인은 Google 계정으로 해요. ${to} 주소로 만든 Google 계정이 없으면 들어올 수 없어요. 그럴 땐 쓰시는 Gmail 주소를 알려 주세요.\n`;
       const fs = require('fs'), path = require('path'), pdf = path.join(__dirname, 'assets', 'guide.pdf');
       const { from, t } = await mailer();
-      await t.sendMail({ from: `"생활일지" <${from}>`, to, subject: `[생활일지] ${who}이 나만의 생활일지를 열어 드렸어요`,
-        text: hi + `${who}이 ${to} 계정으로 나만의 생활일지를 쓸 수 있게 열어 드렸어요.\n내 일지는 나와 내가 초대한 사람만 볼 수 있어요.\n\n` +
+      await t.sendMail({ from: `"하나찌" <${from}>`, to, subject: `[하나찌] ${who}이 나만의 일지를 열어 드렸어요`,
+        text: hi + `${who}이 ${to} 계정으로 하나찌에서 나만의 일지를 쓸 수 있게 열어 드렸어요.\n내 일지는 나와 내가 초대한 사람만 볼 수 있어요.\n\n` +
           `1. 아래 주소를 삼성 인터넷·Chrome(아이폰은 Safari) 같은 브라우저에서 열어요\n${SITE}\n` +
           `※ 네이버·카카오톡 앱 안에서 바로 누르면 Google 로그인이 안 될 수 있어요. 주소를 길게 눌러 복사해서 브라우저에 붙여 넣어 주세요.\n\n` +
           `2. 'Google 계정으로 로그인'을 눌러 ${to} 계정으로 로그인해요(처음엔 30초쯤 걸릴 수 있어요)\n` +
@@ -600,7 +600,7 @@ async function adminReadAlert(entry) {
     const g = await gate.get(); const last = g.exists ? +g.data().notifiedAt || 0 : 0;
     if (Date.now() - last < 10 * 60e3) { done.push(k + ':logged'); continue; }
     await gate.set({ notifiedAt: Date.now() }, { merge: true });
-    const title = '[생활일지] 관리자가 일지 자료를 열었어요';
+    const title = '[하나찌] 관리자가 일지 자료를 열었어요';
     const body = `${who} 계정이 서버 관리 화면에서 ${REL_KO[kind]}(${what})를 열었어요.`;
     let uids = [], ownerMail = '';
     if (kind === 'spaces') {
@@ -613,7 +613,7 @@ async function adminReadAlert(entry) {
       const u = await db.doc(`usage/${id}`).get(); ownerMail = u.exists ? u.data().email || '' : '';
     }
     for (const u of uids) { try { await pushTo(u, { title, body, url: kind === 'spaces' ? lnk(id) : SITE, tag: 'adminread-' + id }); } catch (e) { logger.warn('adminread push', u, e.message); } }
-    if (ownerMail) { try { const { from, t } = await mailer(); await t.sendMail({ from: `"생활일지 알림" <${from}>`, to: ownerMail, subject: title, text: body + `\n\n시각: ${new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}\n방식: ${method}\n\n일지를 쓰는 사람의 내용 보호를 위해 자동으로 보내는 메일이에요.` }); } catch (e) { logger.warn('adminread mail', e.message); } }
+    if (ownerMail) { try { const { from, t } = await mailer(); await t.sendMail({ from: `"하나찌 알림" <${from}>`, to: ownerMail, subject: title, text: body + `\n\n시각: ${new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}\n방식: ${method}\n\n일지를 쓰는 사람의 내용 보호를 위해 자동으로 보내는 메일이에요.` }); } catch (e) { logger.warn('adminread mail', e.message); } }
     done.push(k + ':notified');
   }
   return { done };

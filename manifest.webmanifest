@@ -1,6 +1,6 @@
 {
-  "name": "생활일지",
-  "short_name": "생활일지",
+  "name": "하나찌",
+  "short_name": "하나찌",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
