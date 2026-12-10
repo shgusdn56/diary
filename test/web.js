@@ -175,10 +175,10 @@ document.body.insertAdjacentHTML('beforeend', `
     <p class="wstat" id="wDevList"></p>
     <div class="aur"><button type="button" class="autest" id="wDevLocal" title="서버를 거치지 않고 이 휴대폰에 바로 알림을 띄워 봐요">이 기기에 바로 띄워 보기</button></div>
     <details class="wapn"><summary>알림이 안 오면 · 휴대폰 설정 확인</summary>
-      <p><b>갤럭시는 Chrome으로 설치한 앱을 써 주세요.</b> 삼성 인터넷으로 설치한 앱은 알림이 휴대폰에 안 뜨는 경우가 있었어요(서버는 '보냈어요'로 나와도). 삼성 인터넷은 평소처럼 기본 브라우저로 두고, 생활일지만 Chrome으로 설치하면 돼요.<br>
-        ① 삼성 인터넷으로 설치한 생활일지가 있으면 아이콘을 길게 눌러 <b>제거</b>(일지 내용은 그대로예요) → ② <b>Chrome</b>에서 일지 주소를 열고 오른쪽 위 <b>⋮ → '설치 및 바로가기 만들기' → '설치'</b> → ③ 새 앱에서 '이 기기에서 알림 받기'를 켜고 허용 → '이 기기에 바로 띄워 보기'로 확인.</p>
-      <p><b>알림이 '차단됨'이면:</b> 설정 → 애플리케이션 → <b>생활일지</b>(또는 Chrome) → 알림 → <b>허용</b>(홈 화면의 생활일지 아이콘을 길게 눌러 ⓘ 앱 정보 → 알림으로도 갈 수 있어요).</p>
-      <p><b>아이폰:</b> 설정 → 알림 → <b>생활일지</b> → 알림 허용.</p></details></div>
+      <p><b>갤럭시는 Chrome으로 설치한 앱을 써 주세요.</b> 삼성 인터넷으로 설치한 앱은 알림이 휴대폰에 안 뜨는 경우가 있었어요(서버는 '보냈어요'로 나와도). 삼성 인터넷은 평소처럼 기본 브라우저로 두고, 하나찌만 Chrome으로 설치하면 돼요.<br>
+        ① 삼성 인터넷으로 설치한 하나찌가 있으면 아이콘을 길게 눌러 <b>제거</b>(일지 내용은 그대로예요) → ② <b>Chrome</b>에서 일지 주소를 열고 오른쪽 위 <b>⋮ → '설치 및 바로가기 만들기' → '설치'</b> → ③ 새 앱에서 '이 기기에서 알림 받기'를 켜고 허용 → '이 기기에 바로 띄워 보기'로 확인.</p>
+      <p><b>알림이 '차단됨'이면:</b> 설정 → 애플리케이션 → <b>하나찌</b>(또는 Chrome) → 알림 → <b>허용</b>(홈 화면의 하나찌 아이콘을 길게 눌러 ⓘ 앱 정보 → 알림으로도 갈 수 있어요).</p>
+      <p><b>아이폰:</b> 설정 → 알림 → <b>하나찌</b> → 알림 허용.</p></details></div>
   <div class="aubox"><div class="auh"><b>수정 알림</b>${sw('wEditSw', '수정 알림')}</div>
     <p>다른 사람이 일지를 고치면 바로 알려 줘요(고친 사람이 칸을 빠져나갈 때). 내가 고친 건 알리지 않아요.</p>
     <div class="aur"><button type="button" class="autest" id="wEditTest">테스트</button></div></div>
@@ -278,9 +278,9 @@ async function registerDevice(ask, fresh, step = () => {}) {
   try { localStorage.setItem(DKEY, id); } catch (e) {}
 }
 const devErr = (e) => ({
-  IOS: 'iPhone·iPad는 Safari에서 공유 버튼 → \'홈 화면에 추가\'를 한 뒤, 홈 화면의 생활일지 아이콘으로 열어야 알림을 받을 수 있어요(iOS 16.4 이상).',
+  IOS: 'iPhone·iPad는 Safari에서 공유 버튼 → \'홈 화면에 추가\'를 한 뒤, 홈 화면의 하나찌 아이콘으로 열어야 알림을 받을 수 있어요(iOS 16.4 이상).',
   NOSUP: '이 브라우저는 알림을 지원하지 않아요. 휴대폰은 Chrome(안드로이드)이나 홈 화면에 추가한 앱으로 열어 주세요.',
-  DENIED: '알림이 차단돼 있어요. 휴대폰 설정 → 애플리케이션 → 생활일지(또는 Chrome) → 알림을 \'허용\'으로 바꾸고, 브라우저의 사이트 알림도 허용으로 바꿔 주세요.',
+  DENIED: '알림이 차단돼 있어요. 휴대폰 설정 → 애플리케이션 → 하나찌(또는 Chrome) → 알림을 \'허용\'으로 바꾸고, 브라우저의 사이트 알림도 허용으로 바꿔 주세요.',
   NOPERM: '알림 허용을 눌러야 받을 수 있어요.',
   NOTOKEN: '알림 등록 번호를 받지 못했어요. 잠시 뒤 다시 해 주세요.',
   ASKWAIT: '알림 허용 질문에 대답이 없어요. 브라우저가 묻지 않고 막고 있을 수 있어요. 주소창 왼쪽 자물쇠(또는 브라우저 설정 → 사이트 권한 → 알림)에서 이 사이트를 \'허용\'으로 바꾼 뒤 다시 켜 주세요.',
@@ -319,13 +319,13 @@ $('wDevLocal').addEventListener('click', async () => {
     if (!('Notification' in window)) throw new Error('이 브라우저는 알림을 지원하지 않아요');
     if (Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') throw new Error('알림 허용이 꺼져 있어요(브라우저·휴대폰 설정에서 허용해 주세요)'); }
     const reg = await pushReg();
-    await reg.showNotification('[생활일지] 이 기기 알림 확인', { body: '이 알림이 보이면 휴대폰 화면 쪽 설정은 정상이에요.', icon: new URL((window.__WEBJS ? '../' : './') + 'icon-192.png?v=face1', location.href).href, tag: 'local-test' });
+    await reg.showNotification('[하나찌] 이 기기 알림 확인', { body: '이 알림이 보이면 휴대폰 화면 쪽 설정은 정상이에요.', icon: new URL((window.__WEBJS ? '../' : './') + 'icon-192.png?v=face1', location.href).href, tag: 'local-test' });
     // 브라우저가 알림을 실제로 만들어 두었는지 확인: 있으면 휴대폰이 숨긴 것, 없으면 브라우저가 버린 것
     await new Promise((ok) => setTimeout(ok, 700));
     let n = -1; try { n = (await reg.getNotifications({ tag: 'local-test' })).length; } catch (e) {}
     const how = standalone ? '설치한 앱' : '브라우저 탭';
     say('wNotiMsg', n > 0 ? `이 기기에 바로 알림을 띄웠어요(${how} · 브라우저 확인: 알림 있음). 위쪽 알림창에 안 보이면 휴대폰이 숨긴 거예요.`
-      : n === 0 ? `브라우저가 알림을 만들지 않았어요(${how} · 브라우저 확인: 알림 없음). 브라우저 안에서 막힌 거예요. 설치한 생활일지 앱을 지우고 브라우저 탭에서 다시 눌러 보세요.`
+      : n === 0 ? `브라우저가 알림을 만들지 않았어요(${how} · 브라우저 확인: 알림 없음). 브라우저 안에서 막힌 거예요. 설치한 하나찌 앱을 지우고 브라우저 탭에서 다시 눌러 보세요.`
       : `이 기기에 바로 알림을 띄웠어요(${how}). 위쪽 알림창에 보이면 정상이에요.`);
   } catch (e) { say('wNotiMsg', '띄우지 못했어요: ' + (e.message || e), true); }
 });
@@ -359,7 +359,7 @@ function drawN() {
   const L = nset.mLast, el = $('wMornLast');
   if (el) { if (!L || !L.at) { el.textContent = ''; } else { const d = new Date(L.at), t = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     el.className = 'wstat' + (L.sent ? ' ok' : ' bad');
-    el.textContent = `마지막 아침 알림: ${t} · ` + (L.sent ? `기기 ${L.devices}대 중 ${L.sent}대에 보냈어요. 휴대폰에 안 떴다면 휴대폰 설정에서 생활일지 알림이 허용인지 확인해 주세요.` : L.devices ? `보내지 못했어요(${(L.errs || []).join(' / ')}). '이 기기에서 알림 받기'를 껐다 켜 주세요.` : (L.errs && L.errs.length ? `보내지 못했어요(${L.errs[0]})` : `알림을 받을 기기가 없어요. 맨 위 '이 기기에서 알림 받기'를 켜 주세요.`)); } }
+    el.textContent = `마지막 아침 알림: ${t} · ` + (L.sent ? `기기 ${L.devices}대 중 ${L.sent}대에 보냈어요. 휴대폰에 안 떴다면 휴대폰 설정에서 하나찌 알림이 허용인지 확인해 주세요.` : L.devices ? `보내지 못했어요(${(L.errs || []).join(' / ')}). '이 기기에서 알림 받기'를 껐다 켜 주세요.` : (L.errs && L.errs.length ? `보내지 못했어요(${L.errs[0]})` : `알림을 받을 기기가 없어요. 맨 위 '이 기기에서 알림 받기'를 켜 주세요.`)); } }
 }
 const myName = () => { const p = W.profCache[U.uid]; return (p && p.name) || U.displayName || ''; };
 async function saveN(x, ok) { try { await setDoc(nref(), { ...x, name: myName(), updatedAt: Date.now() }, { merge: true }); say('wNotiMsg', ok); } catch (er) { say('wNotiMsg', '저장하지 못했어요: ' + (er.code || er.message), true); } }
@@ -556,14 +556,14 @@ async function welcome(oldUser) {
   } catch (e) { return; }
   const andr = /Android/.test(navigator.userAgent);
   document.body.insertAdjacentHTML('beforeend', `
-<div class="modal" id="wWelModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지에 오신 걸 환영해요</h2>
+<div class="modal" id="wWelModal" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>하나찌에 오신 걸 환영해요</h2>
   <p class="note">처음 한 번만 보여요. 나중에 메뉴에서 언제든 바꿀 수 있어요.</p>
   <div class="aubox"><div class="auh"><b>1. 휴대폰 알림 켜기</b></div>
     <p class="note" style="margin:4px 0 8px">함께 쓰는 사람이 일지를 고치면 알려 주고, 매일 아침 7:20에 오늘 일정을 알려 줘요.</p>
-    ${isIOS && !standalone ? `<p class="wstat bad">아이폰은 Safari 아래쪽 공유 버튼 → '홈 화면에 추가'를 한 뒤, 홈 화면의 생활일지 아이콘으로 열어야 알림을 켤 수 있어요(iOS 16.4 이상).</p>` : `<div class="aur"><button type="button" class="go" id="wWelNoti">지금 켜기</button></div>`}
+    ${isIOS && !standalone ? `<p class="wstat bad">아이폰은 Safari 아래쪽 공유 버튼 → '홈 화면에 추가'를 한 뒤, 홈 화면의 하나찌 아이콘으로 열어야 알림을 켤 수 있어요(iOS 16.4 이상).</p>` : `<div class="aur"><button type="button" class="go" id="wWelNoti">지금 켜기</button></div>`}
     <p class="wstat" id="wWelMsg"></p></div>
-  ${isIOS || standalone ? '' : `<div class="aubox"><div class="auh"><b>2. 앱으로 설치하기</b></div><p class="note" style="margin:4px 0 8px">설치하면 앱 목록과 홈 화면에 '생활일지' 아이콘이 생겨서 주소창 없이 앱처럼 바로 열려요. 측면 버튼·루틴 같은 '앱 열기'에서도 '생활일지'로 고를 수 있어요.</p>
-    <p class="note" id="wWelInstHow" style="margin:4px 0 0">${andr ? '<b>Chrome</b>으로 일지 주소를 열고 오른쪽 위 ⋮ → \'설치 및 바로가기 만들기\' → \'설치\'<br>삼성 인터넷으로 설치한 앱은 알림이 안 뜨는 경우가 있어서 Chrome을 권해요. 휴대폰 기본 브라우저는 삼성 인터넷 그대로 두면 되고, 생활일지 앱만 Chrome으로 열려요.' : '브라우저 메뉴에서 \'앱 설치\' 또는 \'홈 화면에 추가\'를 눌러 주세요.'}</p></div>`}
+  ${isIOS || standalone ? '' : `<div class="aubox"><div class="auh"><b>2. 앱으로 설치하기</b></div><p class="note" style="margin:4px 0 8px">설치하면 앱 목록과 홈 화면에 '하나찌' 아이콘이 생겨서 주소창 없이 앱처럼 바로 열려요. 측면 버튼·루틴 같은 '앱 열기'에서도 '하나찌'로 고를 수 있어요.</p>
+    <p class="note" id="wWelInstHow" style="margin:4px 0 0">${andr ? '<b>Chrome</b>으로 일지 주소를 열고 오른쪽 위 ⋮ → \'설치 및 바로가기 만들기\' → \'설치\'<br>삼성 인터넷으로 설치한 앱은 알림이 안 뜨는 경우가 있어서 Chrome을 권해요. 휴대폰 기본 브라우저는 삼성 인터넷 그대로 두면 되고, 하나찌 앱만 Chrome으로 열려요.' : '브라우저 메뉴에서 \'앱 설치\' 또는 \'홈 화면에 추가\'를 눌러 주세요.'}</p></div>`}
   <div class="aubox"><div class="auh"><b>${isIOS || standalone ? '2' : '3'}. 더 알아보기</b></div><p class="note" style="margin:4px 0 0">메뉴(⋯) → '기능 설명서'에 쓰는 법이 모두 있어요. 같이 쓸 사람은 메뉴 → '공유'에서 초대해요.</p></div>
   <div class="actions"><button class="ghost" id="wWelLater">나중에</button><button class="go" id="wWelOk">시작하기</button></div></div></div>`);
   const done = (keep) => { close('wWelModal'); if (keep) setDoc(wref, { at: Date.now() }).catch(() => {}); };
@@ -797,8 +797,8 @@ if (W.as && AS_NAME[W.as]) {
       if (!(await getDoc(doc(fs, `private/${U.uid}/web/welcome`))).exists()) { setDoc(nref, { at: Date.now(), skip: 'new' }).catch(() => {}); return; } // 처음 오신 분은 환영 안내에 같은 내용이 있어요
     } catch (e) { return; }
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wNotice" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>휴대폰 알림 설정을 확인해 주세요</h2>
-      <p class="note" style="font-size:14px;line-height:1.7">앱으로 설치한 생활일지는 휴대폰이 알림을 <b>'차단됨'으로 시작</b>하는 경우가 있어요. 그러면 일지에서 알림을 켜도 휴대폰에 알림이 오지 않아요.</p>
-      <div class="aubox" style="font-size:13.5px;line-height:1.7"><b>갤럭시</b> 설정 → 애플리케이션 → <b>생활일지</b> → 알림 → <b>허용</b><br><span style="color:var(--mute,#6b7385)">(홈 화면의 생활일지 아이콘을 길게 눌러 ⓘ 앱 정보 → 알림으로도 가요)</span><br><b>갤럭시에서 앱은 Chrome으로 설치</b>해 주세요(삼성 인터넷으로 설치한 앱은 알림이 안 뜨는 경우가 있어요)<br><b>아이폰</b> 설정 → 알림 → 생활일지 → 알림 허용</div>
+      <p class="note" style="font-size:14px;line-height:1.7">앱으로 설치한 하나찌는 휴대폰이 알림을 <b>'차단됨'으로 시작</b>하는 경우가 있어요. 그러면 일지에서 알림을 켜도 휴대폰에 알림이 오지 않아요.</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.7"><b>갤럭시</b> 설정 → 애플리케이션 → <b>하나찌</b> → 알림 → <b>허용</b><br><span style="color:var(--mute,#6b7385)">(홈 화면의 하나찌 아이콘을 길게 눌러 ⓘ 앱 정보 → 알림으로도 가요)</span><br><b>갤럭시에서 앱은 Chrome으로 설치</b>해 주세요(삼성 인터넷으로 설치한 앱은 알림이 안 뜨는 경우가 있어요)<br><b>아이폰</b> 설정 → 알림 → 하나찌 → 알림 허용</div>
       <p class="note">허용한 뒤 메뉴 → 휴대폰 알림 → '테스트'로 알림이 오는지 확인해 보세요.</p>
       <div class="actions"><button class="ghost" id="wNoticeLater">나중에 다시 보기</button><button class="go" id="wNoticeOk">확인했어요</button></div></div></div>`);
     const done = (keep) => { close('wNotice'); if (keep) setDoc(nref, { at: Date.now() }).catch(() => {}); };
@@ -812,9 +812,9 @@ if (W.as && AS_NAME[W.as]) {
 if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(navigator.userAgent)) setTimeout(async () => {
   const cref = doc(fs, `private/${U.uid}/web/chrome1`);
   try { if ((await getDoc(cref)).exists()) return; } catch (e) { return; }
-  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wChrome" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지 앱을 Chrome으로 다시 설치해 주세요</h2>
-    <p class="note" style="font-size:14px;line-height:1.7">지금 앱은 <b>삼성 인터넷으로 설치</b>됐어요. 이렇게 설치한 앱은 <b>알림이 휴대폰에 안 뜨는 경우</b>가 있어요. 삼성 인터넷은 평소처럼 기본 브라우저로 두고, 생활일지만 Chrome으로 설치하면 돼요(일지 내용은 그대로예요).</p>
-    <div class="aubox" style="font-size:13.5px;line-height:1.8">① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 앱에서 Google 로그인 → 메뉴 → 휴대폰 알림 → '이 기기에서 알림 받기' 켜기</div>
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wChrome" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>하나찌 앱을 Chrome으로 다시 설치해 주세요</h2>
+    <p class="note" style="font-size:14px;line-height:1.7">지금 앱은 <b>삼성 인터넷으로 설치</b>됐어요. 이렇게 설치한 앱은 <b>알림이 휴대폰에 안 뜨는 경우</b>가 있어요. 삼성 인터넷은 평소처럼 기본 브라우저로 두고, 하나찌만 Chrome으로 설치하면 돼요(일지 내용은 그대로예요).</p>
+    <div class="aubox" style="font-size:13.5px;line-height:1.8">① 홈 화면의 하나찌 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 앱에서 Google 로그인 → 메뉴 → 휴대폰 알림 → '이 기기에서 알림 받기' 켜기</div>
     <div class="actions"><button class="ghost" id="wChromeLater">나중에</button><button class="go" id="wChromeOk">알겠어요</button></div></div></div>`);
   const done = (keep) => { close('wChrome'); if (keep) setDoc(cref, { at: Date.now() }).catch(() => {}); };
   $('wChromeOk').addEventListener('click', () => done(true)); $('wChromeLater').addEventListener('click', () => done(false));
@@ -831,9 +831,9 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
     try { if ((await getDoc(cref)).exists()) return; } catch (e) { return; }
     const home = new URL(window.__WEBJS ? '../' : './', location.href);
     const intent = `intent://${home.host}${home.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(home.href)};end`;
-    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wChrome2" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지는 Chrome으로 설치해 주세요</h2>
-      <p class="note" style="font-size:14px;line-height:1.7">지금은 Chrome이 아닌 브라우저로 열었어요. 생활일지를 <b>Chrome으로 설치</b>해야 휴대폰 알림이 잘 오고, 새 아이콘 같은 바뀐 점도 저절로 들어가요. 휴대폰 기본 브라우저는 지금 그대로 두면 돼요(일지 내용은 그대로예요).</p>
-      <div class="aubox" style="font-size:13.5px;line-height:1.8">① 아래 <b>Chrome으로 열기</b>를 누르거나, Chrome에서 <b>${home.host}${home.pathname}</b> 열기<br>② 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>③ 홈 화면에 생긴 생활일지 아이콘으로 열고 Google 로그인</div>
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wChrome2" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>하나찌는 Chrome으로 설치해 주세요</h2>
+      <p class="note" style="font-size:14px;line-height:1.7">지금은 Chrome이 아닌 브라우저로 열었어요. 하나찌를 <b>Chrome으로 설치</b>해야 휴대폰 알림이 잘 오고, 새 아이콘 같은 바뀐 점도 저절로 들어가요. 휴대폰 기본 브라우저는 지금 그대로 두면 돼요(일지 내용은 그대로예요).</p>
+      <div class="aubox" style="font-size:13.5px;line-height:1.8">① 아래 <b>Chrome으로 열기</b>를 누르거나, Chrome에서 <b>${home.host}${home.pathname}</b> 열기<br>② 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>③ 홈 화면에 생긴 하나찌 아이콘으로 열고 Google 로그인</div>
       <div class="actions"><button class="ghost" id="wChrome2Later">나중에</button><a class="go" id="wChrome2Go" href="${intent}" style="text-decoration:none;display:inline-flex;align-items:center">Chrome으로 열기</a></div></div></div>`);
     const done = (keep) => { close('wChrome2'); if (keep) setDoc(cref, { at: Date.now() }).catch(() => {}); };
     $('wChrome2Go').addEventListener('click', () => done(true)); $('wChrome2Later').addEventListener('click', () => done(false));
@@ -855,15 +855,15 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   let later = 0, done = false; try { later = +localStorage.getItem('diary.instLater') || 0; done = localStorage.getItem('diary.installed') === '1'; } catch (e) {}
   if (!standalone && !IS_TEST && !otherAndr && !window.__FRESH && !done && Date.now() > later) setTimeout(async () => {
     try { if (navigator.getInstalledRelatedApps && (await navigator.getInstalledRelatedApps()).length) return; } catch (e) {} // 이 기기에 이미 설치돼 있으면(Chrome이 알려 줄 때) 안 띄워요
-    const how = isIOS ? (iosNotSafari ? `① 이 일지 주소를 <b>Safari</b>로 열어요 (아이폰은 Safari로 설치해야 알림이 확실해요)<br>② 아래쪽 <b>공유 단추(□↑) → 홈 화면에 추가</b><br>③ 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`
-        : `① 아래쪽 <b>공유 단추(□↑)</b>를 눌러요<br>② <b>홈 화면에 추가</b> → 추가<br>③ 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`)
-      : andr ? `① 오른쪽 위 <b>⋮</b> → <b>설치 및 바로가기 만들기</b> → <b>설치</b><br>② 홈 화면의 생활일지 아이콘으로 열고 Google 로그인`
+    const how = isIOS ? (iosNotSafari ? `① 이 일지 주소를 <b>Safari</b>로 열어요 (아이폰은 Safari로 설치해야 알림이 확실해요)<br>② 아래쪽 <b>공유 단추(□↑) → 홈 화면에 추가</b><br>③ 홈 화면의 하나찌 아이콘으로 열고 Google 로그인`
+        : `① 아래쪽 <b>공유 단추(□↑)</b>를 눌러요<br>② <b>홈 화면에 추가</b> → 추가<br>③ 홈 화면의 하나찌 아이콘으로 열고 Google 로그인`)
+      : andr ? `① 오른쪽 위 <b>⋮</b> → <b>설치 및 바로가기 만들기</b> → <b>설치</b><br>② 홈 화면의 하나찌 아이콘으로 열고 Google 로그인`
       : pcOk ? `<b>Chrome</b>: 주소창 오른쪽 <b>설치 아이콘</b>(모니터에 ↓) → 설치 (없으면 ⋮ → 전송, 저장 및 공유 → 페이지를 앱으로 설치)<br><b>Edge</b>: 주소창 오른쪽 <b>⊞ 아이콘</b> → 설치 (없으면 ⋯ → 앱 → 이 사이트를 앱으로 설치)`
       : `이 브라우저는 앱 설치가 안 돼요. <b>Chrome</b>이나 <b>Edge</b>로 일지 주소(shgusdn56.github.io/diary)를 열어 설치해 주세요.`;
-    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wInst" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>생활일지를 앱으로 설치해 주세요</h2>
+    document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wInst" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>하나찌를 앱으로 설치해 주세요</h2>
       <p class="note" style="font-size:14px;line-height:1.7">지금은 브라우저로 열었어요. <b>앱으로 설치</b>하면 ${isIOS || andr ? '홈 화면' : '바탕화면·작업 표시줄'} 아이콘으로 바로 열리고, 주소창 없이 넓게 쓰고, <b>휴대폰 알림이 잘 와요</b>${isIOS ? '(아이폰은 설치해야만 알림이 와요)' : ''}. 일지 내용은 그대로예요.</p>
       <div class="aubox" style="font-size:13.5px;line-height:1.8">${how}</div>
-      <p class="note" style="margin-top:6px">이미 설치했다면 브라우저 말고 <b>생활일지 앱 아이콘</b>으로 열어 주세요.</p>
+      <p class="note" style="margin-top:6px">이미 설치했다면 브라우저 말고 <b>하나찌 앱 아이콘</b>으로 열어 주세요.</p>
       <div class="actions"><button class="ghost" id="wInstLater">나중에</button><button class="go" id="wInstGo"${bip ? '' : ' hidden'}>지금 설치하기</button></div></div></div>`);
     const shut = () => { close('wInst'); try { localStorage.setItem('diary.instLater', String(Date.now() + 864e5)); } catch (e) {} }; // 하루 뒤 다시
     $('wInstLater').addEventListener('click', shut); $('wInst').querySelector('.wclose').addEventListener('click', shut);
@@ -902,11 +902,11 @@ if (standalone && /Android/.test(navigator.userAgent) && /SamsungBrowser/.test(n
   const homeModal = (what, ios, onSkip) => {
     const old = $('wHomeV'); if (old) old.remove();
     const steps = ios
-      ? `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>앱 삭제</b>(홈 화면에서 제거)<br>② <b>Safari</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 아래쪽 <b>공유 단추 → 홈 화면에 추가</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`
-      : `① 홈 화면의 생활일지 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`;
+      ? `① 홈 화면의 하나찌 아이콘을 길게 눌러 <b>앱 삭제</b>(홈 화면에서 제거)<br>② <b>Safari</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 아래쪽 <b>공유 단추 → 홈 화면에 추가</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`
+      : `① 홈 화면의 하나찌 아이콘을 길게 눌러 <b>제거</b><br>② <b>Chrome</b>에서 <b>shgusdn56.github.io/diary</b> 열기<br>③ 오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b><br>④ 새 아이콘으로 열고 Google 로그인 → 메뉴 → 휴대폰 알림에서 알림 다시 켜기`;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="wHomeV" role="dialog" aria-modal="true"><div class="sheet"><button class="wclose" type="button" aria-label="닫기">✕</button><h2>앱을 다시 설치해 주세요</h2>
       ${onSkip ? '' : `<p class="note" style="color:#e8710a;font-weight:700">미리보기예요 (${ios ? '아이폰' : '안드로이드'}) — 눌러도 아무것도 저장되지 않아요</p>`}
-      <p class="note" style="font-size:14px;line-height:1.7">생활일지가 업데이트되면서 <b>앱을 한 번 다시 설치해야 최신 상태로</b> 쓸 수 있어요. 지금 설치된 앱은 저절로 바뀌지 않는 부분이 있어서예요. 지우고 다시 설치해도 <b>일지 내용은 그대로</b>예요.</p>
+      <p class="note" style="font-size:14px;line-height:1.7">하나찌가 업데이트되면서 <b>앱을 한 번 다시 설치해야 최신 상태로</b> 쓸 수 있어요. 지금 설치된 앱은 저절로 바뀌지 않는 부분이 있어서예요. 지우고 다시 설치해도 <b>일지 내용은 그대로</b>예요.</p>
       <div class="aubox" style="font-size:13.5px;line-height:1.8">${steps}</div>
       <div class="actions"><button class="ghost" id="wHomeVSkip">오늘 하루 묻지 않기</button><button class="go" id="wHomeVLater">나중에</button></div></div></div>`);
     const shut = (skip) => { close('wHomeV'); if (skip && onSkip) onSkip(); };
@@ -1021,7 +1021,7 @@ onSnapshot(nref(), () => ftKick(), () => {});
 onSnapshot(doc(fs, 'purge', U.uid), (s) => {
   if (!s.exists() || $('wPurgeNote')) return; const x = s.data(), d = new Date(x.due || 0), left = Math.max(0, Math.ceil(((x.due || 0) - Date.now()) / 864e5));
   document.body.insertAdjacentHTML('beforeend', `<div class="modal on" id="wPurgeNote" role="dialog" aria-modal="true"><div class="sheet"><h2>일지 사용 권한이 끝났어요</h2>
-  <p class="note" style="font-size:14px;line-height:1.7">이 계정의 생활일지 사용 권한이 끝났어요. <b>${d.getMonth() + 1}월 ${d.getDate()}일${left ? `(${left}일 뒤)` : ''}</b>에 이 계정의 일지 내용과 설정이 <b>모두 지워지고 되돌릴 수 없어요.</b></p>
+  <p class="note" style="font-size:14px;line-height:1.7">이 계정의 하나찌 사용 권한이 끝났어요. <b>${d.getMonth() + 1}월 ${d.getDate()}일${left ? `(${left}일 뒤)` : ''}</b>에 이 계정의 일지 내용과 설정이 <b>모두 지워지고 되돌릴 수 없어요.</b></p>
   <p class="note" style="font-size:14px;line-height:1.7">남겨 둘 내용이 있으면 그 전에 메뉴 → <b>파일로 내보내기</b>로 PDF·Word 파일로 저장해 주세요. 궁금한 점은 일지를 열어 준 분께 물어봐 주세요.</p>
   <div class="actions"><button class="go" id="wPurgeOk">알겠어요</button></div></div></div>`);
   $('wPurgeOk').addEventListener('click', () => $('wPurgeNote').remove());
