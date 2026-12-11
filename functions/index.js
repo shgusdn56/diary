@@ -64,9 +64,11 @@ const actLine = (a) => `${a.byName || '공유자'} · ${a.msg || ((a.dates || []
 // 수정 알림: 날짜 칸을 고친 사람이 그 칸을 빠져나가면(fin이 새로 찍히면) 바로 — 앱을 닫을 때까지 기다리지 않아요
 //  지난번 알린 내용(dayNoti)과 비교해 더한 줄·지운 줄·근무·메모 변경을 짧게 보내고, 같은 날짜는 알림 하나로 바꿔 보여요
 const clean = (t) => stripTags(String(t || '')).replace(/[\u2062\u2063]/g, '');
+// 일지의 구분선 줄(────)은 일정이 아니라서 알림·바뀐 내용에서 빼요
+const isDiv = (l) => /^\s*[─━]{3,}\s*$/.test(String(l || ''));
 function dayDiff(o, n) {
   const out = [];
-  const ol = clean(o.log).split('\n').map((x) => x.trim()).filter(Boolean), nl = clean(n.log).split('\n').map((x) => x.trim()).filter(Boolean);
+  const ol = clean(o.log).split('\n').map((x) => x.trim()).filter((x) => x && !isDiv(x)), nl = clean(n.log).split('\n').map((x) => x.trim()).filter((x) => x && !isDiv(x));
   const os = new Set(ol), ns = new Set(nl);
   for (const x of nl) if (!os.has(x)) out.push('+ ' + x);
   for (const x of ol) if (!ns.has(x)) out.push('- ' + x);
@@ -119,7 +121,7 @@ exports.photoAlert = onDocumentCreated('spaces/{sid}/photos/{pid}', async (ev) =
 function morningMsg(log, iso, hol, jn) {
   const [y, m, d] = iso.split('-').map(Number), wd = WDK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   const title = `${m}/${d}(${wd}) 오늘 일정${hol ? ' · ' + hol : ''}${jn !== '생활일지' ? ' · ' + jn : ''}`;
-  const lines = stripTags(String(log || '')).replace(/[⁢⁣]/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim());
+  const lines = stripTags(String(log || '')).replace(/[⁢⁣]/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim() && !isDiv(l));
   const MAX = 8;
   const body = !lines.length ? '오늘 일정 없음' : lines.slice(0, MAX).join('\n') + (lines.length > MAX ? `\n외 ${lines.length - MAX}줄` : '');
   return { title, body };
@@ -142,7 +144,7 @@ async function sendMorning(sid, uid, test, due) {
   if (ids.length === 1) msg = morningMsg(logs[0], n.iso, hol, info[ids[0]].name);
   else { // 여러 일지: [일지 이름] 아래에 그 일지 일정 (일지마다 최대 5줄)
     const [y, m, d] = n.iso.split('-').map(Number), wd = WDK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-    const parts = ids.map((id, k) => { const L = stripTags(String(logs[k] || '')).replace(/[⁢⁣]/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim());
+    const parts = ids.map((id, k) => { const L = stripTags(String(logs[k] || '')).replace(/[⁢⁣]/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim() && !isDiv(l));
       return `[${info[id].name}]\n` + (L.length ? L.slice(0, 5).join('\n') + (L.length > 5 ? `\n외 ${L.length - 5}줄` : '') : '일정 없음'); });
     msg = { title: `${m}/${d}(${wd}) 오늘 일정${hol ? ' · ' + hol : ''}`, body: parts.join('\n') };
   }
