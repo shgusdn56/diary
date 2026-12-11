@@ -102,7 +102,7 @@ module.exports = (db, logger) => {
     if (mv && M.cal) out.push({ k: 'm', cal: M.cal, summary: mv, desc: head });
     const items = [];
     for (const raw of clean(day.log).split('\n')) {
-      const l = raw.replace(/\s+$/, ''); if (!l.trim()) continue;
+      const l = raw.replace(/\s+$/, ''); if (!l.trim() || /^\s*[─━]{3,}\s*$/.test(l)) continue; // 구분선 줄은 일정이 아니에요
       if (/^\s*[-–—]/.test(l)) { if (items.length) items[items.length - 1].subs.push(l.trim()); continue; }
       const title = l.trim().replace(/^(•|☐|☑|\d+\.)\s*/, '').trim(); if (!title) continue;
       items.push({ title, subs: [] });
