@@ -8,6 +8,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROLE = { owner: '주인', edit: '함께 쓰기', view: '보기만' };
 let space = W.SPACE;
+// 메뉴 순서·이름: 제작자가 정한 것을 모든 일지가 같이 써요(config/menu — 로그인한 누구나 읽고, 제작자만 써요)
+window.__menuGlobal = { sub: (cb) => onSnapshot(doc(fs, 'config/menu'), (sn) => cb(sn.exists() ? sn.data() : null), () => cb(undefined)), set: (x) => setDoc(doc(fs, 'config/menu'), x) };
+try { if (window.__menuGlobalReady) window.__menuGlobalReady(); } catch (e) {}
 const isOwner = () => space.owner === U.uid && W.as !== 'sharer'; // 제작자의 '공유자 화면 미리보기' 중엔 주인이 아닌 것처럼
 
 // ── 아티팩트에서만 되던 메뉴(서식 업데이트 메일, 기능 확인)는 감춰요 — 휴대폰 알림·PDF 백업 메일은 웹앱용으로 바꿔 끼워요(아래)
