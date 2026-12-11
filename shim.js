@@ -2,7 +2,7 @@
 // 일지 화면 코드는 Claude 아티팩트에서 쓰던 그대로 두고, 아티팩트가 주던 저장(db)·사용자(user)·파일 저장(downloads)
 // 기능을 Firebase로 똑같이 흉내 내요. 로그인과 '어느 일지 공간을 열지'도 여기서 정해요.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore,
   doc, collection, getDoc, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
@@ -54,7 +54,7 @@ if (INAPP) {
 }
 
 const gate = document.getElementById('gate'), gMsg = document.getElementById('gateMsg');
-const showGate = (msg, withBtn) => { gate.hidden = false; gMsg.textContent = msg || ''; document.getElementById('gbtn').hidden = !withBtn; document.getElementById('gOut').hidden = !auth.currentUser; };
+const showGate = (msg, withBtn) => { gate.hidden = false; gMsg.textContent = msg || ''; document.getElementById('gbtn').hidden = !withBtn; document.getElementById('gOut').hidden = !auth.currentUser; try { if (window.__gAlt) window.__gAlt(!!withBtn); } catch (e) {} };
 
 // ── 로그인: 페이지 안에서 바로 받아요(다른 주소로 넘어가지 않아 휴대폰 브라우저에서도 막히지 않음)
 const gsiReady = () => new Promise((ok) => { const t = setInterval(() => { if (window.google && google.accounts && google.accounts.id) { clearInterval(t); ok(); } }, 100); });
@@ -65,6 +65,34 @@ gsiReady().then(() => {
 });
 window.__logout = async () => { try { if (window.google) google.accounts.id.disableAutoSelect(); } catch (e) {} await signOut(auth); location.reload(); };
 document.getElementById('gOut').onclick = () => window.__logout();
+// ── 구글 로그인 단추가 안 보일 때 대신 누르는 단추(PC 브라우저가 구글 단추를 막거나, 구글 로그인 프로그램을 못 받은 경우)
+//  - 구글 프로그램은 받았는데 단추만 막혔으면: 구글 로그인 창(팝업)으로 받아서 Firebase에 넘겨요
+//  - 구글 프로그램을 아예 못 받았으면: Firebase 로그인 창(팝업)
+//  누르는 순간 바로 창을 열어야 브라우저가 팝업을 막지 않아요(기다렸다 열면 막혀요)
+try {
+  const gb = document.getElementById('gbtn');
+  const alt = document.createElement('button'); alt.id = 'gAlt'; alt.type = 'button'; alt.hidden = true;
+  alt.textContent = '로그인 단추가 안 보이면 여기를 눌러 주세요';
+  alt.style.cssText = 'display:block;margin:12px auto 0;background:none;color:#1f5bc4;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer';
+  gb.after(alt);
+  let tokC = null;
+  gsiReady().then(() => { try { if (google.accounts.oauth2) tokC = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: 'openid email profile',
+    callback: async (r) => { if (!r || !r.access_token) { gMsg.textContent = '로그인하지 못했어요: ' + ((r && r.error) || '취소됨'); return; } try { gMsg.textContent = '로그인 중…'; await signInWithCredential(auth, GoogleAuthProvider.credential(null, r.access_token)); } catch (e) { gMsg.textContent = '로그인하지 못했어요: ' + (e.code || e.message); } },
+    error_callback: (e) => { gMsg.textContent = '로그인 창을 열지 못했어요(' + ((e && e.type) || '알 수 없음') + '). 팝업 차단을 풀고 다시 눌러 주세요.'; } }); } catch (e) {} });
+  alt.onclick = () => {
+    if (tokC) { try { tokC.requestAccessToken({ prompt: 'select_account' }); return; } catch (e) {} }
+    signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { gMsg.textContent = '로그인하지 못했어요: ' + (e.code || e.message) + (e.code === 'auth/popup-blocked' ? ' — 팝업 차단을 풀고 다시 눌러 주세요' : ''); });
+  };
+  // 로그인 화면이 뜬 지 5초가 지나도 구글 단추가 안 그려졌으면: 알려 주고 대신 단추를 눈에 띄게
+  const chk = () => {
+    if (gate.hidden || gb.hidden || alt.hidden) return;
+    const ok = !!(window.google && google.accounts && google.accounts.id) && [...gb.querySelectorAll('iframe, [role=button]')].some(x => x.getBoundingClientRect().width > 40);
+    if (ok) return;
+    gMsg.textContent = '구글 로그인 단추를 불러오지 못했어요(광고 차단·보안 프로그램이나 회사 네트워크가 막았을 수 있어요). 아래 단추로 로그인해 주세요.';
+    alt.textContent = 'Google 계정으로 로그인'; alt.style.background = '#1f5bc4'; alt.style.color = '#fff'; alt.style.textDecoration = 'none'; alt.style.fontWeight = '700'; alt.style.padding = '11px 22px';
+  };
+  window.__gAlt = (on) => { alt.hidden = !on; if (on) setTimeout(chk, 5000); };
+} catch (e) {}
 
 // ── 일지 공간: 일지 하나(내 생활일지, 서식 받은 분의 일지 등)가 spaces/{id} 아래에 통째로 들어가요
 let U = null, SID = null, SPACE = null;
