@@ -230,8 +230,19 @@ async function fillHolidays() {
 }
 
 // ── 1분마다: 오늘 일정 알림과 PDF 메일 시각 확인 (무거운 PDF는 jobs로 넘겨 따로 실행)
+// 링크로 올린 파일(일지 공간 files/{번호} + 조각 p/{k}): 올린 지 24시간이 지나면 지워요. 보호(keep)한 파일은 그대로 — 앱의 FILE_TTL과 같은 시간
+const FILE_TTL = 24 * 3600e3;
+async function sweepFiles() {
+  const q = await db.collectionGroup('files').get(), now = Date.now(); let n = 0;
+  for (const d of q.docs) {
+    const x = d.data() || {}; if (x.keep === true || !(+x.at > 0) || now - x.at < FILE_TTL) continue;
+    try { await db.recursiveDelete(d.ref); n++; } catch (e) { logger.warn('sweepFiles', d.ref.path, e.message); }
+  }
+  if (n) logger.info('sweepFiles', { deleted: n, total: q.size });
+}
 exports.tick = onSchedule({ schedule: '* * * * *', timeZone: 'Asia/Seoul', memory: '256MiB', retryCount: 0 }, async () => {
   const n = seoulNow(), hhmm = `${n.hh}:${n.mi}`;
+  if (+n.mi === 7) await sweepFiles().catch((e) => logger.warn('sweepFiles', e.message)); // 한 시간에 한 번
   // 생활일지 시각(mAt) + 일지별 시각(mAts) 둘 다 찾아서, 이 시각에 켜진 일지를 알림 하나로 (mSentK[시각] = 오늘이면 이미 보냄)
   const [m1, m2] = await Promise.all([db.collectionGroup('notify').where('mAt', '==', hhmm).get(), db.collectionGroup('notify').where('mAts', 'array-contains', hhmm).get().catch((e) => { logger.warn('mAts query', e.message); return { docs: [] }; })]);
   const seen = new Set(), ms = { docs: [...m1.docs, ...m2.docs].filter((d) => !seen.has(d.ref.path) && seen.add(d.ref.path)) };
