@@ -29,8 +29,12 @@ const INAPP = /NAVER\(inapp|KAKAOTALK|Instagram|FBAN|FBAV|Line\/|DaumApps|Whale\
 // 열면 휴대폰 사본 저장소를 두고 다투다 한 창이 서버 연결을 놓쳐 '데이터를 불러오지 못했어요'가 뜨던 문제
 // 앱 안 브라우저는 실시간 연결을 '긴 기다림' 방식으로(그런 브라우저에서 기본 방식이 멈추는 경우가 있어서)
 // 이 기기에서 한 번 막혔던 적이 있으면(아래 runDiag가 기억) 처음부터 '긴 기다림' 방식으로 열어요
-let LP_SAVED = false; try { LP_SAVED = localStorage.getItem('diary.lp') === '1'; } catch (e) {}
-const FORCE_LP = INAPP || LP_SAVED || /[?&]lp=1/.test(location.search);
+// 휴대폰은 처음부터 '긴 기다림' 방식: 앱을 뒤로 보냈다 열거나 5G·와이파이가 바뀔 때 기본 방식의 실시간 연결이 끊긴 채 멈추는 일이 있어서
+//  (그 방식으로 막혔던 기기는 runDiag가 '0:시각'을 남겨 하루 동안만 기본 방식으로 열어 봐요)
+const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA));
+let LP_SAVED = false, LP_OFF = false;
+try { const v = localStorage.getItem('diary.lp') || ''; LP_SAVED = v === '1'; LP_OFF = /^0:\d+$/.test(v) && Date.now() - +v.slice(2) < 864e5; } catch (e) {}
+const FORCE_LP = INAPP || LP_SAVED || /[?&]lp=1/.test(location.search) || (MOBILE && !LP_OFF && !/[?&]lp=0/.test(location.search));
 fs = initializeFirestore(app, FORCE_LP ? { ignoreUndefinedProperties: true, experimentalForceLongPolling: true } : { ignoreUndefinedProperties: true });
 
 // 앱 안 브라우저로 열었으면 맨 위에 'Chrome(또는 기본 브라우저)으로 열기' 안내를 띄워요
@@ -164,7 +168,7 @@ async function runDiag() {
     const t = await U.getIdToken(), r = await fetch(`https://firestore.googleapis.com/v1/projects/life-diary-1c3b8/databases/(default)/documents/spaces/${SID}/days?pageSize=300&mask.fieldPaths=updatedAt`, { headers: { Authorization: 'Bearer ' + t } });
     const j = r.ok ? await r.json() : null; add(`날짜 기록 직접 읽기: ${r.status}` + (j ? ` · ${(j.documents || []).length}개` : ''));
   } catch (e) { add('날짜 기록 직접 읽기: 실패 ' + e.message); }
-  L.push('연결 방식: ' + (FORCE_LP ? '긴 기다림' : '기본') + (LP_SAVED ? '(이 기기에 기억됨)' : '') + ' · 자물쇠 화면에서 멈춤: ' + (lockStuck() ? '예' : '아니오'));
+  L.push('연결 방식: ' + (FORCE_LP ? '긴 기다림' : '기본') + (LP_SAVED ? '(이 기기에 기억됨)' : MOBILE && FORCE_LP && !INAPP ? '(휴대폰 기본)' : LP_OFF ? '(긴 기다림에서 막혀 하루 동안 기본)' : '') + ' · 자물쇠 화면에서 멈춤: ' + (lockStuck() ? '예' : '아니오'));
   L.push('받기 상태 전체: ' + Object.entries(DIAG.st).map(([p, v]) => `${p.replace(/^data\/users\/[^/]+/, '나')}=${v}`).join(', ').slice(0, 580));
   // 진단 내용을 서버에 남겨요 → 제작자에게 메일(같은 사람은 1시간에 한 번)
   const sentOk = await report('stuck', L);
@@ -172,7 +176,7 @@ async function runDiag() {
   // 스스로 고치기: 막혔으면 연결 방식을 반대로 바꿔(기본 ↔ 긴 기다림) 기억하고 한 번 다시 열어요(같은 창에서는 한 번만)
   let healed = false; try { healed = sessionStorage.getItem('diary.healed') === '1'; } catch (e) {}
   if (!healed && (!DIAG.ok || lockStuck()) && !/[?&]diag/.test(location.search) && !(INAPP && FORCE_LP && !LP_SAVED)) {
-    try { sessionStorage.setItem('diary.healed', '1'); if (FORCE_LP) localStorage.removeItem('diary.lp'); else localStorage.setItem('diary.lp', '1'); } catch (e) {}
+    try { sessionStorage.setItem('diary.healed', '1'); if (FORCE_LP) localStorage.setItem('diary.lp', '0:' + Date.now()); else localStorage.setItem('diary.lp', '1'); } catch (e) {}
     sent = '연결 방식을 바꿔서 다시 열어요…'; draw(); box.prepend(x);
     setTimeout(() => location.reload(), 2500); return;
   }
